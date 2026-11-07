@@ -160,6 +160,17 @@ export const api = {
 
   // Plugins API (MCP servers & skills)
   listPlugins: () => request<PluginsResponse>("/plugins"),
+
+  // Research reports — agent-written markdown archived under agent/runs/<run_id>/
+  listResearchReports: (limit?: number) =>
+    request<ResearchReportListResponse>(
+      `/research-reports${limit ? `?limit=${encodeURIComponent(String(limit))}` : ""}`,
+    ),
+  getResearchReport: (runId: string, filename: string) =>
+    request<ResearchReportDetail>(
+      `/research-reports/${encodeURIComponent(runId)}/${encodeURIComponent(filename)}`,
+    ),
+
   updateMCPServer: (name: string, patch: UpdateMCPServerRequest) =>
     request<MCPServerInfo>(`/plugins/mcp/${encodeURIComponent(name)}`, {
       method: "PUT",
@@ -431,6 +442,35 @@ export interface PluginsResponse {
   skills_state_path: string;
   mcp: MCPServerInfo[];
   skills: SkillInfo[];
+}
+
+/**
+ * An archived research report: a markdown file the agent wrote into its run
+ * directory. `skill` is recovered from the launcher prompt, `session_id` links
+ * back to the chat that produced it.
+ */
+export interface ResearchReportSummary {
+  id: string;
+  run_id: string;
+  filename: string;
+  title: string;
+  preview: string;
+  size: number;
+  updated_at: string;
+  session_id: string | null;
+  skill: string | null;
+  status: string | null;
+  subdir: string;
+}
+
+export interface ResearchReportDetail extends ResearchReportSummary {
+  content: string;
+}
+
+export interface ResearchReportListResponse {
+  reports: ResearchReportSummary[];
+  total: number;
+  runs_dir: string;
 }
 
 export interface UpdateMCPServerRequest {

@@ -192,6 +192,10 @@ from src.api.runs_routes import (  # noqa: F401, E402
     _build_response_from_run_dir,
 )
 
+# --- Research report archive (agent-written .md under RUNS_DIR) ---
+from src.api.research_reports_routes import register_research_reports_routes  # noqa: E402
+register_research_reports_routes(app)
+
 # --- Sessions ---
 from src.api.sessions_routes import register_sessions_routes  # noqa: E402
 register_sessions_routes(app)

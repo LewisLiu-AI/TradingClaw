@@ -16,6 +16,7 @@ const PROXY_PATHS = [
   "/upload",
   "/shadow-reports",
   "/scheduled-runs",
+  "/research-reports",
 ];
 
 export default defineConfig(({ mode }) => {
