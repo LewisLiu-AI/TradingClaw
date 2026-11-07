@@ -69,6 +69,10 @@ def runs_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     # A run with no report at all must not break the scan.
     (root / "20261105_000000_00_empty").mkdir()
 
+    # Probe files / scratch notes are not reports.
+    (root / "20260922_220022_38_73f56f").mkdir()
+    (root / "20260922_220022_38_73f56f" / "t.txt").write_text("HELLOSTAR50PROBE\n", encoding="utf-8")
+
     monkeypatch.setattr(api_server, "RUNS_DIR", root, raising=False)
     return root
 
@@ -93,8 +97,9 @@ def test_lists_reports_with_metadata(runs_dir: Path) -> None:
     nested = by_filename["行业漏斗-半导体.md"]
     assert nested["subdir"] == "artifacts"
 
-    # Machine files are not research reports.
+    # Machine files and probes are not research reports.
     assert "run_card.md" not in by_filename
+    assert "t.txt" not in by_filename
 
 
 def test_reports_sorted_newest_first(runs_dir: Path) -> None:

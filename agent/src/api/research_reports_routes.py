@@ -39,6 +39,8 @@ _H1_RE = re.compile(r"^#\s+(.+?)\s*$", re.MULTILINE)
 # First meaningful sentence, used as the list preview.
 _PREVIEW_LIMIT = 180
 _HEAD_BYTES = 8192
+# Probe files and scratch notes land in run dirs too; real reports are KBs.
+_MIN_REPORT_BYTES = 200
 
 
 def _iter_run_dirs(runs_dir: Path) -> List[Path]:
@@ -119,8 +121,6 @@ def _build_report_meta(run_dir: Path, file_path: Path) -> Optional[Dict[str, Any
         stat = file_path.stat()
     except OSError:
         return None
-    if stat.st_size <= 0:
-        return None
 
     req = _read_json(run_dir / "req.json")
     prompt = ""
@@ -139,6 +139,12 @@ def _build_report_meta(run_dir: Path, file_path: Path) -> Optional[Dict[str, Any
 
     head = _read_head(file_path, stat.st_size)
     filename = file_path.name
+
+    # Probe files ("HELLOSTAR50PROBE") and scratch notes land in run dirs too.
+    # A tiny file without a heading is machinery, not a report — but keep short
+    # markdown that does have an H1, since that is a deliberate write-up.
+    if stat.st_size < _MIN_REPORT_BYTES and not _H1_RE.search(head):
+        return None
 
     return {
         "id": f"{run_dir.name}/{filename}",
