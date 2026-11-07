@@ -9,6 +9,19 @@ import { useAgentStore } from "@/stores/agent";
 import { ConnectionBanner } from "@/components/layout/ConnectionBanner";
 import { SUPPORTED_LANGUAGES } from "@/i18n";
 
+// Scheduled runs are titled "scheduled-research:<job uuid>" by the executor.
+// That reads as noise in the sidebar, so show who produced the session instead.
+const SCHEDULED_TITLE_PREFIX = "scheduled-research:";
+
+function sessionLabel(session: SessionItem): string {
+  const title = session.title || "";
+  if (title.startsWith(SCHEDULED_TITLE_PREFIX)) {
+    const jobId = title.slice(SCHEDULED_TITLE_PREFIX.length);
+    return `定时任务 · ${jobId.slice(0, 8)}`;
+  }
+  return title || session.session_id.slice(0, 16);
+}
+
 // APP_VERSION is sourced from i18n locale files (app.version key) to keep a
 // single source of truth across the footer and every localised README.
 
@@ -170,7 +183,7 @@ export function Layout() {
                             ? "border-s-primary bg-primary/10 text-primary font-medium"
                             : "border-s-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
                         )}
-                        title={s.title || s.session_id}
+                        title={sessionLabel(s)}
                       >
                         <span className="flex items-center gap-1.5">
                           {streamingSessionId === s.session_id ? (
@@ -181,7 +194,7 @@ export function Layout() {
                               isActive ? "bg-primary/70" : "bg-muted-foreground/40"
                             )} />
                           )}
-                          {s.title || s.session_id.slice(0, 16)}
+                          {sessionLabel(s)}
                         </span>
                       </Link>
                     )}
