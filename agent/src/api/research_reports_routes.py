@@ -221,7 +221,9 @@ def _build_scheduled_meta(session: Any, prompt: str, reply: str) -> Dict[str, An
         "updated_at": updated_at,
         "session_id": session_id,
         "skill": _extract_skill(prompt),
-        "status": "completed",
+        # A scheduled run finished, which is not newsworthy; only file-backed
+        # runs carry a status badge (failures).
+        "status": None,
         "subdir": "",
         "job_id": job_id,
     }

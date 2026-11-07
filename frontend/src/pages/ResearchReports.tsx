@@ -51,7 +51,7 @@ export function ResearchReports() {
         <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
           <Stat label="全部研报" value={stats.total} />
           <Stat label="技能产出" value={stats.total - stats.scheduled} hint={`${stats.skills} 个技能`} />
-          <Stat label="定时任务" value={stats.scheduled} hint="每日自动跑" icon />
+          <Stat label="定时任务" value={stats.scheduled} hint="自动归档" icon />
         </div>
       </header>
 
