@@ -32,7 +32,11 @@ ENV_EXAMPLE_PATH = AGENT_DIR / ".env.example"
 # ============================================================================
 
 _FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent.parent / "frontend" / "dist"
-_SPA_HTML_EXACT_PATHS: frozenset[str] = frozenset({"/correlation", "/plugins"})
+# Paths that exist both as an API endpoint and as a frontend page. Browser
+# navigation (Accept: text/html) gets index.html; XHR (Accept: */*) gets JSON.
+_SPA_HTML_EXACT_PATHS: frozenset[str] = frozenset(
+    {"/correlation", "/plugins", "/research-reports"}
+)
 _SPA_HTML_PATH_REGEX: tuple[re.Pattern[str], ...] = (
     re.compile(r"^/runs/[^/]+/?$"),
 )

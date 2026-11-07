@@ -39,6 +39,9 @@ _SKILL_RE = re.compile(r"""load_skill\(\s*["']([A-Za-z0-9._-]+)["']""", re.IGNOR
 _SKILL_HINT_RE = re.compile(r"""(?:使用技能|调用技能|用技能)\s*[`"']?([A-Za-z0-9._-]+)""", re.IGNORECASE)
 # Reports open with "# Title" on disk but chat replies often start at "##".
 _H1_RE = re.compile(r"^#{1,2}\s+(.+?)\s*$", re.MULTILINE)
+# Section numbering ("## 八、一句话总结") is not a document title; some chat
+# replies open straight into the outline, so those headings fall through.
+_ORDINAL_HEADING_RE = re.compile(r"^[一二三四五六七八九十]+\s*[、.．]")
 
 # Scheduled research runs through a session titled ``scheduled-research:<job_id>``
 # and only ever replies in chat — nothing is written to disk. Those replies are
@@ -91,11 +94,11 @@ def _read_head(path: Path, size: int) -> str:
 
 
 def _extract_title(head: str, fallback: str) -> str:
-    match = _H1_RE.search(head)
-    if match:
+    for match in _H1_RE.finditer(head):
         title = re.sub(r"[*_`]", "", match.group(1)).strip()
-        if title:
-            return title[:160]
+        if not title or _ORDINAL_HEADING_RE.match(title):
+            continue
+        return title[:160]
     return fallback[:160]
 
 

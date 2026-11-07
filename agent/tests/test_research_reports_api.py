@@ -300,3 +300,47 @@ def test_scheduled_session_without_report_is_skipped(runs_dir: Path, monkeypatch
     reports = _client().get("/research-reports").json()["reports"]
     assert [r for r in reports if r["source"] == "scheduled"] == []
     assert _client().get("/research-reports/sessions/empty0001").status_code == 404
+
+
+def test_ordinal_heading_falls_back_to_the_prompt(
+    runs_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A reply that opens straight into the outline has no document title."""
+    session = _Session(
+        "ordinal001",
+        "scheduled-research:11111111-2222-3333-4444-555555555555",
+        "2026-11-04T22:00:00+00:00",
+    )
+    body = (
+        "## 一、昨日A股复盘\n\n"
+        "指数低开高走，成交额较前一日放大 12%，北向资金净流入 38 亿。"
+        "板块层面 AI 硬件领涨、低位补涨跟随，两市涨停 62 家、跌停 9 家，"
+        "情绪指标回到中枢上方，但量能仍未有效突破，需要观察三个交易日。\n\n"
+        "## 八、一句话总结\n\n"
+        "维持中性偏多，等主线明朗再加仓。\n"
+    )
+    service = _FakeSessionService(
+        [session],
+        {"ordinal001": [_Msg("user", "盘前扫描：按昨日异常成交量排名并总结隔夜新闻"), _Msg("assistant", body)]},
+    )
+    monkeypatch.setattr(api_server, "_get_session_service", lambda: service)
+
+    scheduled = [r for r in _client().get("/research-reports").json()["reports"] if r["source"] == "scheduled"]
+    assert len(scheduled) == 1
+    assert scheduled[0]["title"] == "盘前扫描：按昨日异常成交量排名并总结隔夜新闻"
+
+
+def test_browser_navigation_serves_the_spa_shell(runs_dir: Path) -> None:
+    """``/research-reports`` is both an API route and a page: html wins for tabs."""
+    index = Path(api_server.__file__).resolve().parent.parent / "frontend" / "dist" / "index.html"
+    if not index.exists():
+        pytest.skip("frontend/dist not built in this checkout")
+
+    response = _client().get("/research-reports", headers={"accept": "text/html"})
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+
+    # XHR still reaches the JSON endpoint.
+    api_response = _client().get("/research-reports", headers={"accept": "*/*"})
+    assert api_response.headers["content-type"].startswith("application/json")
+
