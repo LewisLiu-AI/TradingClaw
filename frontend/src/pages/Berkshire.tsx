@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
   ArrowRight,
   Clock,
   Database,
-  FileText,
   Landmark,
-  LayoutGrid,
   Loader2,
   Play,
   Search,
@@ -25,7 +23,6 @@ import {
   type BerkshireCategoryId,
   type BerkshireSkill,
 } from "@/lib/berkshireSkills";
-import { ReportLibrary } from "@/components/berkshire/ReportLibrary";
 import { useResearchReports } from "@/hooks/useResearchReports";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +30,6 @@ import { cn } from "@/lib/utils";
 const SESSION_PREFIX = "巴菲特 · ";
 
 type CategoryFilter = "all" | BerkshireCategoryId;
-type PageTab = "skills" | "reports";
 
 function timeAgo(iso?: string): string {
   if (!iso) return "";
@@ -52,16 +48,7 @@ function timeAgo(iso?: string): string {
 
 export function Berkshire() {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const tab: PageTab = searchParams.get("tab") === "reports" ? "reports" : "skills";
-  const setTab = (next: PageTab) => {
-    const params = new URLSearchParams(searchParams);
-    if (next === "reports") params.set("tab", "reports");
-    else params.delete("tab");
-    setSearchParams(params, { replace: true });
-  };
-  const { reports, loading: reportsLoading, error: reportsError, reload: reloadReports } =
-    useResearchReports();
+  const { reports } = useResearchReports();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<CategoryFilter>("all");
   const [active, setActive] = useState<{ skill: BerkshireSkill; subject: string } | null>(null);
@@ -196,7 +183,7 @@ export function Berkshire() {
               </span>
               <button
                 type="button"
-                onClick={() => setTab("reports")}
+                onClick={() => navigate("/research-reports")}
                 className="inline-flex items-center gap-1.5 text-left transition hover:text-foreground"
               >
                 <Clock className="h-3.5 w-3.5 text-primary/70" />
@@ -273,23 +260,8 @@ export function Berkshire() {
         </div>
       </section>
 
-      {/* ── Tabs: skill console / report archive ─────────────────────── */}
-      <div className="mt-5 flex items-center gap-1 border-b">
-        <TabButton active={tab === "skills"} onClick={() => setTab("skills")}>
-          <LayoutGrid className="h-3.5 w-3.5" />
-          技能台
-          <span className="text-[10px] opacity-60">{BERKSHIRE_TOTAL}</span>
-        </TabButton>
-        <TabButton active={tab === "reports"} onClick={() => setTab("reports")}>
-          <FileText className="h-3.5 w-3.5" />
-          研报库
-          <span className="text-[10px] opacity-60">{reports.length}</span>
-        </TabButton>
-      </div>
-
-      {/* ── Filters (skills tab only) ─────────────────────────────────── */}
-      {tab === "skills" && (
-      <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      {/* ── Filters ───────────────────────────────────────────────────── */}
+      <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="relative w-full lg:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -325,20 +297,11 @@ export function Berkshire() {
           ))}
         </div>
       </div>
-      )}
 
       {/* ── Skills + rail ────────────────────────────────────────────── */}
       <div className="mt-5 grid gap-6 xl:grid-cols-[minmax(0,1fr)_264px]">
         <div className="min-w-0">
-          {tab === "reports" ? (
-            <ReportLibrary
-              reports={reports}
-              loading={reportsLoading}
-              error={reportsError}
-              onReload={() => void reloadReports()}
-              onOpenSession={(sessionId) => navigate(`/agent?session=${sessionId}`)}
-            />
-          ) : groups.length === 0 ? (
+          {groups.length === 0 ? (
             <div className="rounded-xl border border-dashed bg-card/50 px-6 py-14 text-center">
               <p className="text-sm font-medium">没有匹配的技能</p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -378,20 +341,6 @@ export function Berkshire() {
         </div>
 
         <aside className="space-y-4 self-start xl:sticky xl:top-4">
-          {tab === "reports" && (
-            <div className="rounded-xl border bg-card p-4">
-              <h2 className="text-xs font-semibold">研报从哪来</h2>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
-                每个技能跑完会把完整 Markdown 写进会话的 run 目录，这里自动汇总，不用再翻聊天记录找文件。
-              </p>
-              <ul className="mt-2 space-y-1 text-[11px] leading-relaxed text-muted-foreground">
-                <li>· 点开直接读，支持表格与代码块</li>
-                <li>· 可复制全文、下载 .md，或回到原会话追问</li>
-                <li>· 会话结束后几秒内出现，可手动刷新</li>
-              </ul>
-            </div>
-          )}
-
           <div className="rounded-xl border bg-card p-4">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-semibold">最近研究</h2>
@@ -501,32 +450,6 @@ export function Berkshire() {
 }
 
 /* ── pieces ──────────────────────────────────────────────────────────── */
-
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-current={active ? "page" : undefined}
-      className={cn(
-        "-mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 pb-2 pt-1 text-[13px] transition",
-        active
-          ? "border-primary font-semibold text-foreground"
-          : "border-transparent text-muted-foreground hover:text-foreground",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
 
 function FilterChip({
   active,

@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useSearchParams } from "react-router-dom";
-import { Activity, BarChart3, Bot, CalendarClock, Check, ChevronDown, FileText, Languages, Moon, Sun, Plus, Trash2, Pencil, MessageSquare, ChevronsLeft, ChevronsRight, Settings, Layers, Loader2, Puzzle, Landmark } from "lucide-react";
+import { Activity, BarChart3, Bot, CalendarClock, Check, ChevronDown, FileText, Languages, Moon, Sun, Plus, Trash2, Pencil, MessageSquare, ChevronsLeft, ChevronsRight, Settings, Layers, Loader2, Puzzle, Landmark, Newspaper } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDarkMode } from "@/hooks/useDarkMode";
 import { api, type SessionItem } from "@/lib/api";
@@ -19,6 +19,7 @@ export function Layout() {
     { to: "/", icon: BarChart3, label: t('layout.home'), accent: false },
     { to: "/agent", icon: Bot, label: t('layout.agent'), accent: false },
     { to: "/berkshire", icon: Landmark, label: t('layout.berkshire'), accent: true },
+    { to: "/research-reports", icon: Newspaper, label: t('layout.researchReports'), accent: false },
     { to: "/runtime", icon: Activity, label: t('layout.runtime'), accent: false },
     { to: "/reports", icon: FileText, label: t('layout.reports'), accent: false },
     { to: "/alpha-zoo", icon: Layers, label: t('layout.alphaZoo'), accent: false },

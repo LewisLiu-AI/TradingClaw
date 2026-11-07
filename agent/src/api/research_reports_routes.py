@@ -35,7 +35,16 @@ _SKIP_STEMS = frozenset({"run_card", "readme", "index"})
 
 # ``load_skill("investment-checklist")`` is how the web UI seeds a session.
 _SKILL_RE = re.compile(r"""load_skill\(\s*["']([A-Za-z0-9._-]+)["']""", re.IGNORECASE)
-_H1_RE = re.compile(r"^#\s+(.+?)\s*$", re.MULTILINE)
+# Scheduled jobs phrase the same intent in prose: 「使用技能 star50-warning …」.
+_SKILL_HINT_RE = re.compile(r"""(?:使用技能|调用技能|用技能)\s*[`"']?([A-Za-z0-9._-]+)""", re.IGNORECASE)
+# Reports open with "# Title" on disk but chat replies often start at "##".
+_H1_RE = re.compile(r"^#{1,2}\s+(.+?)\s*$", re.MULTILINE)
+
+# Scheduled research runs through a session titled ``scheduled-research:<job_id>``
+# and only ever replies in chat — nothing is written to disk. Those replies are
+# real reports, so the archive reads them back from the session runtime.
+_SCHEDULED_TITLE_PREFIX = "scheduled-research:"
+_MAX_SCHEDULED_SESSIONS = 120
 # First meaningful sentence, used as the list preview.
 _PREVIEW_LIMIT = 180
 _HEAD_BYTES = 8192
@@ -113,7 +122,10 @@ def _extract_preview(head: str) -> str:
 def _extract_skill(prompt: str) -> Optional[str]:
     """Skill id seeded by the web launcher (``load_skill("...")``)."""
     match = _SKILL_RE.search(prompt or "")
-    return match.group(1) if match else None
+    if match:
+        return match.group(1)
+    hint = _SKILL_HINT_RE.search(prompt or "")
+    return hint.group(1) if hint else None
 
 
 def _build_report_meta(run_dir: Path, file_path: Path) -> Optional[Dict[str, Any]]:
@@ -148,6 +160,7 @@ def _build_report_meta(run_dir: Path, file_path: Path) -> Optional[Dict[str, Any
 
     return {
         "id": f"{run_dir.name}/{filename}",
+        "source": "run",
         "run_id": run_dir.name,
         "filename": filename,
         "title": _extract_title(head, Path(filename).stem),
@@ -158,6 +171,56 @@ def _build_report_meta(run_dir: Path, file_path: Path) -> Optional[Dict[str, Any
         "skill": _extract_skill(prompt),
         "status": run_status,
         "subdir": "" if file_path.parent == run_dir else file_path.parent.name,
+    }
+
+
+def _session_transcript(svc: Any, session_id: str) -> Tuple[str, str]:
+    """Return ``(prompt, latest long assistant reply)`` for one session.
+
+    A scheduled run replies with the finished report in chat and writes no file.
+    Taking the *last* assistant message above the size floor skips progress
+    chatter ("数据已齐备，现在输出报告") while still preferring the newest take.
+    """
+    try:
+        messages = svc.get_messages(session_id, limit=200)
+    except Exception:  # noqa: BLE001 - a broken session must not break the list
+        return "", ""
+    prompt = ""
+    reply = ""
+    for message in messages:
+        role = getattr(message, "role", None)
+        content = getattr(message, "content", "") or ""
+        if role == "user" and not prompt:
+            prompt = content
+        elif role == "assistant" and len(content.encode("utf-8")) >= _MIN_REPORT_BYTES:
+            reply = content
+    return prompt, reply
+
+
+def _build_scheduled_meta(session: Any, prompt: str, reply: str) -> Dict[str, Any]:
+    """Describe one scheduled-run reply in the same shape as a file report."""
+    session_id = str(getattr(session, "session_id", "") or "")
+    title = str(getattr(session, "title", "") or "")
+    job_id = title[len(_SCHEDULED_TITLE_PREFIX) :].strip() or session_id
+    updated_at = str(getattr(session, "updated_at", "") or getattr(session, "created_at", "") or "")
+    head = reply[:_HEAD_BYTES]
+    first_line = (prompt.strip().splitlines() or [""])[0][:48]
+    fallback = first_line or f"定时研究 {job_id[:8]}"
+    day = re.sub(r"[^0-9]", "", updated_at[:10]) or "report"
+    return {
+        "id": f"scheduled:{session_id}",
+        "source": "scheduled",
+        "run_id": "",
+        "filename": f"scheduled-{job_id[:8]}-{day}.md",
+        "title": _extract_title(head, fallback),
+        "preview": _extract_preview(head),
+        "size": len(reply.encode("utf-8")),
+        "updated_at": updated_at,
+        "session_id": session_id,
+        "skill": _extract_skill(prompt),
+        "status": "completed",
+        "subdir": "",
+        "job_id": job_id,
     }
 
 
@@ -191,6 +254,17 @@ def register_research_reports_routes(
     def _host_runs_dir() -> Path:
         h = _sys.modules.get("api_server") or _sys.modules.get("agent.api_server")
         return Path(h.RUNS_DIR)
+
+    def _host_session_service():
+        """Session runtime, when the host enables one (None in bare tests)."""
+        h = _sys.modules.get("api_server") or _sys.modules.get("agent.api_server")
+        getter = getattr(h, "_get_session_service", None) if h is not None else None
+        if getter is None:
+            return None
+        try:
+            return getter()
+        except Exception:  # noqa: BLE001 - archive must survive a cold runtime
+            return None
 
     def _safe_filename(name: str) -> str:
         # Filenames are routinely Chinese (``巴菲特Checklist-小商品城.md``), so the
@@ -232,6 +306,28 @@ def register_research_reports_routes(
             if len(reports) >= limit:
                 break
 
+        # Scheduled runs never write files, so their finished replies live only
+        # in the session transcript. Merge them in, skipping any session whose
+        # report already exists on disk (newer runs archive both).
+        svc = _host_session_service()
+        if svc is not None:
+            covered = {r.get("session_id") for r in reports if r.get("session_id")}
+            try:
+                sessions = svc.list_sessions(limit=min(_MAX_SCHEDULED_SESSIONS, max(limit, 60)))
+            except Exception:  # noqa: BLE001 - listing sessions is best-effort
+                sessions = []
+            for session in sessions:
+                title = str(getattr(session, "title", "") or "")
+                if not title.startswith(_SCHEDULED_TITLE_PREFIX):
+                    continue
+                session_id = str(getattr(session, "session_id", "") or "")
+                if not session_id or session_id in covered:
+                    continue
+                prompt, reply = _session_transcript(svc, session_id)
+                if not reply:
+                    continue
+                reports.append(_build_scheduled_meta(session, prompt, reply))
+
         reports.sort(key=lambda item: item.get("updated_at") or "", reverse=True)
         return reports[:limit]
 
@@ -249,6 +345,37 @@ def register_research_reports_routes(
             "total": len(reports),
             "runs_dir": str(_host_runs_dir()),
         }
+
+    @app.get(
+        "/research-reports/sessions/{session_id}",
+        dependencies=[Depends(require_auth)],
+    )
+    async def get_scheduled_research_report(session_id: str):
+        """Return the finished reply of one scheduled research session.
+
+        Declared before ``/{run_id}/{filename}`` so the literal ``sessions``
+        segment wins over the run-id placeholder.
+        """
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", session_id or ""):
+            raise HTTPException(status_code=400, detail="invalid session_id")
+        svc = _host_session_service()
+        if svc is None:
+            raise HTTPException(
+                status_code=status.HTTP_501_NOT_IMPLEMENTED,
+                detail="session runtime not enabled",
+            )
+        try:
+            session = svc.get_session(session_id)
+        except Exception:  # noqa: BLE001
+            session = None
+        title = str(getattr(session, "title", "") or "") if session is not None else ""
+        if session is None or not title.startswith(_SCHEDULED_TITLE_PREFIX):
+            raise HTTPException(status_code=404, detail=f"report {session_id} not found")
+
+        prompt, reply = _session_transcript(svc, session_id)
+        if not reply:
+            raise HTTPException(status_code=404, detail=f"session {session_id} has no report")
+        return {**_build_scheduled_meta(session, prompt, reply), "content": reply}
 
     @app.get("/research-reports/{run_id}/{filename}", dependencies=[Depends(require_auth)])
     async def get_research_report(run_id: str, filename: str):

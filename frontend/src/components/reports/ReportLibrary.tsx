@@ -54,6 +54,18 @@ function skillLabel(skill: string | null): string {
   return getSkill(skill)?.name ?? skill;
 }
 
+/** Facet a report belongs to: scheduled runs are their own bucket. */
+function facetKey(report: { source: string; skill: string | null }): string {
+  if (report.source === "scheduled") return "__scheduled__";
+  return report.skill ?? "__generic__";
+}
+
+function facetLabel(key: string): string {
+  if (key === "__scheduled__") return "定时任务";
+  if (key === "__generic__") return "通用研究";
+  return skillLabel(key);
+}
+
 interface Props {
   reports: ResearchReportSummary[];
   loading: boolean;
@@ -71,18 +83,17 @@ export function ReportLibrary({ reports, loading, error, onReload, onOpenSession
   const skillOptions = useMemo(() => {
     const counts = new Map<string, number>();
     for (const report of reports) {
-      const key = report.skill ?? "__generic__";
-      counts.set(key, (counts.get(key) ?? 0) + 1);
+      counts.set(facetKey(report), (counts.get(facetKey(report)) ?? 0) + 1);
     }
     return Array.from(counts.entries())
-      .map(([id, count]) => ({ id, count, label: id === "__generic__" ? "通用研究" : skillLabel(id) }))
+      .map(([id, count]) => ({ id, count, label: facetLabel(id) }))
       .sort((a, b) => b.count - a.count);
   }, [reports]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return reports.filter((report) => {
-      if (skill !== "all" && (report.skill ?? "__generic__") !== skill) return false;
+      if (skill !== "all" && facetKey(report) !== skill) return false;
       if (!needle) return true;
       const haystack = [report.title, report.filename, report.skill, report.preview]
         .filter(Boolean)
@@ -230,9 +241,15 @@ export function ReportLibrary({ reports, loading, error, onReload, onOpenSession
                         </span>
                       )}
                       <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground/70">
-                        <span className="rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
-                          {skillLabel(report.skill)}
-                        </span>
+                        {report.source === "scheduled" ? (
+                          <span className="rounded bg-muted px-1.5 py-0.5 font-medium text-muted-foreground">
+                            定时任务
+                          </span>
+                        ) : (
+                          <span className="rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
+                            {skillLabel(report.skill)}
+                          </span>
+                        )}
                         <span>{clockLabel(report.updated_at)}</span>
                         <span className="text-muted-foreground/30">·</span>
                         <span>{formatBytes(report.size)}</span>
@@ -280,8 +297,11 @@ function ReportViewer({
     setLoading(true);
     setError(null);
     setDetail(null);
-    api
-      .getResearchReport(report.run_id, report.filename)
+    const request =
+      report.source === "scheduled" && report.session_id
+        ? api.getScheduledResearchReport(report.session_id)
+        : api.getResearchReport(report.run_id, report.filename);
+    request
       .then((payload) => {
         if (!cancelled) setDetail(payload);
       })
@@ -294,7 +314,7 @@ function ReportViewer({
     return () => {
       cancelled = true;
     };
-  }, [report.run_id, report.filename]);
+  }, [report.source, report.session_id, report.run_id, report.filename]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -350,8 +370,17 @@ function ReportViewer({
               {content ? (detail?.title ?? report.title) : report.title}
             </h2>
             <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground/70">
-              <span className="rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary">
-                {skillLabel(report.skill ?? detail?.skill ?? null)}
+              <span
+                className={cn(
+                  "rounded px-1.5 py-0.5 font-medium",
+                  report.source === "scheduled"
+                    ? "bg-muted text-muted-foreground"
+                    : "bg-primary/10 text-primary",
+                )}
+              >
+                {report.source === "scheduled"
+                  ? "定时任务"
+                  : skillLabel(report.skill ?? detail?.skill ?? null)}
               </span>
               <span>{new Date(report.updated_at).toLocaleString("zh-CN")}</span>
               <span className="text-muted-foreground/30">·</span>
@@ -398,7 +427,9 @@ function ReportViewer({
 
         <footer className="flex items-center justify-between gap-3 border-t px-5 py-3">
           <p className="truncate font-mono text-[10px] text-muted-foreground/60">
-            runs/{report.run_id}/{report.filename}
+            {report.source === "scheduled"
+              ? `session ${report.session_id ?? ""}`
+              : `runs/${report.run_id}/${report.filename}`}
           </p>
           <div className="flex shrink-0 items-center gap-2">
             {report.session_id && (

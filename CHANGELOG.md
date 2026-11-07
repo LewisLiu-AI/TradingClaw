@@ -7,6 +7,20 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **研报库 is now a first-class sidebar entry, and scheduled runs are archived.**
+  The archive moved out of the 巴菲特 page's tab (`/research-reports`, sidebar
+  entry 「研报库」) so reports are reachable without going through a skill page.
+  The backend now merges two sources: markdown written into a run directory, and
+  scheduled research jobs — those reply only in chat, so `GET /research-reports`
+  reads the finished reply back from the `scheduled-research:<job_id>` session
+  transcript (last assistant message above 200 bytes, progress chatter skipped),
+  and `GET /research-reports/sessions/{session_id}` returns it with
+  `source: "scheduled"`. Historical daily 盘前扫描 / 科创50 预警 runs, previously
+  invisible, now show up. New runs are also written to
+  `RUNS_DIR/scheduled_<ts>_<job>/` after dispatch, so from now on they exist as
+  real files; the transcript scan de-duplicates any session that already has one.
+  UI: 定时任务 badge + its own filter bucket, and the reader picks the matching
+  endpoint per source.
 - **研报库 — the 巴菲特 page can now open the reports the agent writes.**
   A run writes its long-form output into `RUNS_DIR/<run_id>/*.md`, and nothing
   in the HTTP surface exposed those files: the chat only showed a truncated
@@ -19,10 +33,10 @@ This project adheres to [Semantic Versioning](https://semver.org/).
   `req.json`. `GET /research-reports/{run_id}/{filename}` returns the full
   markdown, refusing traversal and non-report extensions (Chinese filenames are
   supported; the shared ASCII-only path validator could not be used).
-  In the UI: a 「技能台 / 研报库」tab pair, grouped-by-day rows with skill badge,
-  time and size, search + skill filters, and a reader dialog that renders GFM
-  tables/code, copies, downloads the `.md`, and jumps back to the originating
-  session. Empty/error/404 states are handled explicitly.
+  In the UI: grouped-by-day rows with skill badge, time and size, search + skill
+  filters, and a reader dialog that renders GFM tables/code, copies, downloads
+  the `.md`, and jumps back to the originating session. Empty/error/404 states
+  are handled explicitly.
 - **巴菲特 workspace — a dedicated Web UI menu for the AI-Berkshire suite**.
   A new `/berkshire` page (sidebar entry 「巴菲特」) turns the 21 user skills
   into a browsable workspace instead of a chat-only capability: skills are

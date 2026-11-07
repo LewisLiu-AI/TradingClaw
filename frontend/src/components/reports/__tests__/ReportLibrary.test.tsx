@@ -10,15 +10,18 @@ vi.mock("remark-gfm", () => ({ default: () => {} }));
 vi.mock("rehype-highlight", () => ({ default: () => {} }));
 
 const getResearchReport = vi.fn();
+const getScheduledResearchReport = vi.fn();
 vi.mock("@/lib/api", () => ({
   api: {
     getResearchReport: (...args: unknown[]) => getResearchReport(...args),
+    getScheduledResearchReport: (...args: unknown[]) => getScheduledResearchReport(...args),
   },
 }));
 
 function makeReport(overrides: Partial<ResearchReportSummary> = {}): ResearchReportSummary {
   return {
     id: "20261107_111328_14_d423a1/巴菲特Checklist-小商品城.md",
+    source: "run",
     run_id: "20261107_111328_14_d423a1",
     filename: "巴菲特Checklist-小商品城.md",
     title: "巴菲特买入前 Checklist — 小商品城（600415.SH）",
@@ -45,6 +48,7 @@ const baseProps = {
 describe("ReportLibrary", () => {
   beforeEach(() => {
     getResearchReport.mockReset();
+    getScheduledResearchReport.mockReset();
   });
 
   it("lists archived reports with skill name, time and filename", () => {
@@ -117,7 +121,6 @@ describe("ReportLibrary", () => {
     );
 
     await userEvent.click(screen.getByRole("button", { name: `打开研报 ${TITLE}` }));
-    await userEvent.click(screen.getByRole("button", { name: `打开研报 ${TITLE}` }));
     await userEvent.click(await screen.findByText("回到原会话"));
     expect(onOpenSession).toHaveBeenCalledWith("febe942f4899");
   });
@@ -129,5 +132,46 @@ describe("ReportLibrary", () => {
     await userEvent.click(screen.getByRole("button", { name: `打开研报 ${TITLE}` }));
     expect(await screen.findByText("打不开这份研报")).toBeInTheDocument();
     expect(screen.getByText("404 not found")).toBeInTheDocument();
+  });
+
+  it("reads scheduled runs back from the session transcript", async () => {
+    const scheduled = makeReport({
+      id: "scheduled:918d8afbd535",
+      source: "scheduled",
+      run_id: "",
+      filename: "scheduled-aaf9b07c-20261106.md",
+      title: "A股盘前扫描 · 2026年11月6日（周五）",
+      skill: null,
+      session_id: "918d8afbd535",
+    });
+    getScheduledResearchReport.mockResolvedValue({ ...scheduled, content: "## 一、昨日A股复盘" });
+    render(<ReportLibrary reports={[scheduled]} {...baseProps} />);
+
+    // The row is labelled as a scheduled job, not as a skill report.
+    expect(screen.getByText("定时任务")).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: `打开研报 ${scheduled.title}` }),
+    );
+    expect(getScheduledResearchReport).toHaveBeenCalledWith("918d8afbd535");
+    expect(getResearchReport).not.toHaveBeenCalled();
+    expect(await screen.findByTestId("markdown")).toHaveTextContent("昨日A股复盘");
+  });
+
+  it("filters scheduled reports into their own bucket", async () => {
+    const scheduled = makeReport({
+      id: "scheduled:918d8afbd535",
+      source: "scheduled",
+      run_id: "",
+      filename: "scheduled-aaf9b07c-20261106.md",
+      title: "A股盘前扫描 · 2026年11月6日（周五）",
+      skill: null,
+      session_id: "918d8afbd535",
+    });
+    render(<ReportLibrary reports={[makeReport(), scheduled]} {...baseProps} />);
+
+    await userEvent.click(screen.getByRole("button", { name: /定时任务 1/ }));
+    expect(screen.getByText(scheduled.title)).toBeInTheDocument();
+    expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
   });
 });

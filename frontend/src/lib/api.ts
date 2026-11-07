@@ -170,6 +170,10 @@ export const api = {
     request<ResearchReportDetail>(
       `/research-reports/${encodeURIComponent(runId)}/${encodeURIComponent(filename)}`,
     ),
+  getScheduledResearchReport: (sessionId: string) =>
+    request<ResearchReportDetail>(
+      `/research-reports/sessions/${encodeURIComponent(sessionId)}`,
+    ),
 
   updateMCPServer: (name: string, patch: UpdateMCPServerRequest) =>
     request<MCPServerInfo>(`/plugins/mcp/${encodeURIComponent(name)}`, {
@@ -451,6 +455,8 @@ export interface PluginsResponse {
  */
 export interface ResearchReportSummary {
   id: string;
+  /** `run` = markdown written to a run dir, `scheduled` = a scheduled job's chat reply. */
+  source: "run" | "scheduled";
   run_id: string;
   filename: string;
   title: string;
@@ -461,6 +467,7 @@ export interface ResearchReportSummary {
   skill: string | null;
   status: string | null;
   subdir: string;
+  job_id?: string | null;
 }
 
 export interface ResearchReportDetail extends ResearchReportSummary {

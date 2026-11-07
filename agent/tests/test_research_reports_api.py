@@ -155,3 +155,148 @@ def test_missing_runs_dir_degrades_to_empty(tmp_path: Path, monkeypatch: pytest.
     response = _client().get("/research-reports")
     assert response.status_code == 200
     assert response.json()["reports"] == []
+
+
+# ---------------------------------------------------------------------------
+# Scheduled-run reports: the reply lives only in the session transcript
+# ---------------------------------------------------------------------------
+
+SCHEDULED_REPLY = """## A股盘前扫描 · 2026年11月6日（周五）
+
+数据基准：11/05 收盘，隔夜美东 11/05 收盘。
+
+### 一、昨日A股复盘
+
+指数先冲高后回落，AI 硬件出货与低位接力同时发生。
+"""
+
+SCHEDULED_PROMPT = "盘前扫描：按昨日异常成交量排名并总结隔夜新闻"
+
+
+class _Msg:
+    def __init__(self, role: str, content: str) -> None:
+        self.role = role
+        self.content = content
+
+
+class _Session:
+    def __init__(self, session_id: str, title: str, updated_at: str) -> None:
+        self.session_id = session_id
+        self.title = title
+        self.updated_at = updated_at
+        self.created_at = updated_at
+
+
+class _FakeSessionService:
+    def __init__(self, sessions, transcripts) -> None:
+        self._sessions = sessions
+        self._transcripts = transcripts
+
+    def list_sessions(self, limit: int = 50):
+        return self._sessions[:limit]
+
+    def get_session(self, session_id: str):
+        return next((s for s in self._sessions if s.session_id == session_id), None)
+
+    def get_messages(self, session_id: str, limit: int = 200):
+        return self._transcripts.get(session_id, [])
+
+
+@pytest.fixture()
+def scheduled_service(runs_dir: Path, monkeypatch: pytest.MonkeyPatch) -> _FakeSessionService:
+    sessions = [
+        _Session(
+            "918d8afbd535",
+            "scheduled-research:aaf9b07c-3f91-4c98-9ea3-12378254b378",
+            "2026-11-06T00:31:00+00:00",
+        ),
+        _Session(
+            "9e93021c841c",
+            "scheduled-research:f1df20dd-b65d-4041-aff7-caeea8275268",
+            "2026-11-06T14:01:00+00:00",
+        ),
+        # A chat the user started by hand must never be mistaken for a report.
+        _Session("manual001", "巴菲特 · 买入前 Checklist · 海天味业", "2026-11-06T15:00:00+00:00"),
+    ]
+    transcripts = {
+        "918d8afbd535": [_Msg("user", SCHEDULED_PROMPT), _Msg("assistant", SCHEDULED_REPLY)],
+        "9e93021c841c": [
+            _Msg("user", "使用技能 star50-warning 给科创50打分，如果触发模型更新规则则更新模型"),
+            _Msg("assistant", "数据已齐备，现在输出报告。"),
+            _Msg(
+                "assistant",
+                "## 科创50 (000688.SH) 预警打分\n\n"
+                "**91/100 高危（重回）｜模型维持 v2.4｜三规则均未触发**\n\n"
+                "### 一句话结论\n\n"
+                "政策底反弹被打断但未被证伪：今日低开 -5.05% 后完全回补缺口，"
+                "长上影回落收 -2.60%，主线链条全灭，量能萎缩 23.6%。\n",
+            ),
+        ],
+        "manual001": [_Msg("user", "海天味业"), _Msg("assistant", "# 不该出现\n\n手工会话。")],
+    }
+    service = _FakeSessionService(sessions, transcripts)
+    monkeypatch.setattr(api_server, "_get_session_service", lambda: service)
+    return service
+
+
+def test_scheduled_sessions_appear_as_reports(
+    runs_dir: Path, scheduled_service: _FakeSessionService
+) -> None:
+    reports = _client().get("/research-reports").json()["reports"]
+    scheduled = [r for r in reports if r["source"] == "scheduled"]
+
+    assert len(scheduled) == 2, scheduled
+    by_session = {r["session_id"]: r for r in scheduled}
+
+    briefing = by_session["918d8afbd535"]
+    assert briefing["title"] == "A股盘前扫描 · 2026年11月6日（周五）"
+    assert briefing["job_id"].startswith("aaf9b07c")
+    assert briefing["preview"].startswith("数据基准")
+    assert briefing["skill"] is None
+    assert briefing["filename"].endswith(".md")
+
+    star50 = by_session["9e93021c841c"]
+    # Progress chatter is skipped in favour of the actual report.
+    assert star50["title"] == "科创50 (000688.SH) 预警打分"
+    assert star50["skill"] == "star50-warning"
+
+    # Hand-started chats stay out of the archive.
+    assert "manual001" not in by_session
+
+
+def test_scheduled_reports_sorted_with_file_reports(
+    runs_dir: Path, scheduled_service: _FakeSessionService
+) -> None:
+    reports = _client().get("/research-reports").json()["reports"]
+    assert [r["updated_at"] for r in reports] == sorted(
+        [r["updated_at"] for r in reports], reverse=True
+    )
+    assert {r["source"] for r in reports} == {"run", "scheduled"}
+
+
+def test_scheduled_detail_returns_chat_reply(
+    runs_dir: Path, scheduled_service: _FakeSessionService
+) -> None:
+    response = _client().get("/research-reports/sessions/918d8afbd535")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["content"] == SCHEDULED_REPLY
+    assert payload["source"] == "scheduled"
+
+    # Only scheduled sessions are readable here.
+    assert _client().get("/research-reports/sessions/manual001").status_code == 404
+    assert _client().get("/research-reports/sessions/does-not-exist").status_code == 404
+
+
+def test_scheduled_session_without_report_is_skipped(runs_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    session = _Session(
+        "empty0001",
+        "scheduled-research:00000000-0000-0000-0000-000000000000",
+        "2026-11-06T00:00:00+00:00",
+    )
+    service = _FakeSessionService([session], {"empty0001": [_Msg("user", "hi")]})
+    monkeypatch.setattr(api_server, "_get_session_service", lambda: service)
+
+    reports = _client().get("/research-reports").json()["reports"]
+    assert [r for r in reports if r["source"] == "scheduled"] == []
+    assert _client().get("/research-reports/sessions/empty0001").status_code == 404

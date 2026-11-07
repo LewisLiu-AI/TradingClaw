@@ -6,11 +6,14 @@ Mounted by ``agent/api_server.py`` via ``register_scheduled_routes(app, ...)``.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 import sys as _sys
 import time
 import uuid
+from datetime import datetime
+from pathlib import Path
 from typing import Any, Awaitable, Callable, Dict, List, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Query, status
@@ -55,6 +58,54 @@ def _get_scheduled_research_store():
     return _scheduled_research_store
 
 
+def _archive_scheduled_report(host, job, session_id: str, content: str) -> Optional[str]:
+    """Persist a scheduled reply as a markdown report under ``RUNS_DIR``.
+
+    A scheduled run only ever answers in chat, so without this the daily report
+    exists solely inside the session transcript. Writing a run-shaped directory
+    (``req.json`` + ``state.json`` + the report) makes it show up in the research
+    report archive with a real file to read and download.
+
+    Best effort: archiving must never turn a completed run into a failure.
+    """
+    text = (content or "").strip()
+    if len(text.encode("utf-8")) < 200:
+        return None
+    runs_dir = getattr(host, "RUNS_DIR", None)
+    if not runs_dir:
+        return None
+
+    now = datetime.now()
+    job_id = str(getattr(job, "id", "") or uuid.uuid4().hex)
+    run_id = f"scheduled_{now.strftime('%Y%m%d_%H%M%S')}_{job_id[:8]}"
+    run_dir = Path(runs_dir) / run_id
+    try:
+        run_dir.mkdir(parents=True, exist_ok=True)
+        (run_dir / "req.json").write_text(
+            json.dumps(
+                {
+                    "prompt": str(getattr(job, "prompt", "") or ""),
+                    "context": {"session_id": session_id, "scheduled_job_id": job_id},
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        (run_dir / "state.json").write_text(
+            json.dumps({"status": "success"}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        (run_dir / f"scheduled-{now.strftime('%Y%m%d-%H%M')}.md").write_text(
+            text + "\n", encoding="utf-8"
+        )
+    except OSError:
+        logger.warning("scheduled report archive failed for job %s", job_id, exc_info=True)
+        return None
+    logger.info("scheduled report archived to %s", run_dir)
+    return run_id
+
+
 async def _dispatch_scheduled_research_job(job) -> None:
     """Run one scheduled research job through the session runtime.
 
@@ -85,6 +136,9 @@ async def _dispatch_scheduled_research_job(job) -> None:
     if reply is None:
         raise TimeoutError("scheduled research run produced no reply within the timeout")
 
+    # Archive before delivery: the report archive is the durable copy, channel
+    # delivery is best-effort.
+    _archive_scheduled_report(host, job, session.session_id, reply.content)
     await _deliver_scheduled_result(host, reply.content, job)
 
 

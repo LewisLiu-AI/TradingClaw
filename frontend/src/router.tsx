@@ -34,6 +34,9 @@ const Plugins = lazy(() =>
 const Berkshire = lazy(() =>
   import("@/pages/Berkshire").then((m) => ({ default: m.Berkshire })),
 );
+const ResearchReports = lazy(() =>
+  import("@/pages/ResearchReports").then((m) => ({ default: m.ResearchReports })),
+);
 
 function PageLoader() {
   return (
@@ -57,6 +60,7 @@ export const router = createBrowserRouter([
     children: [
       { path: "/", element: wrap(Home) },
       { path: "/berkshire", element: wrap(Berkshire) },
+      { path: "/research-reports", element: wrap(ResearchReports) },
       { path: "/agent", element: wrap(Agent) },
       { path: "/runtime", element: wrap(Runtime) },
       { path: "/reports", element: wrap(Reports) },
