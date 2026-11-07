@@ -23,6 +23,10 @@ const fieldClass =
 const labelClass = "text-sm font-medium";
 const hintClass = "text-xs text-muted-foreground";
 
+// 新建任务默认投递到 App：定时研报是 App 里「研报」页和手机通知的来源，
+// 默认勾上，避免每次忘了勾而让结果只留在 Web UI 里。
+const DEFAULT_DELIVERY_CHANNELS = ["myfinance"];
+
 export function Scheduled() {
   const [jobs, setJobs] = useState<ScheduledRunItem[]>([]);
   const [channels, setChannels] = useState<DeliveryChannel[]>([]);
@@ -33,7 +37,9 @@ export function Scheduled() {
   const [prompt, setPrompt] = useState("");
   const [schedule, setSchedule] = useState("0 9 * * 1-5");
   const [timezone, setTimezone] = useState("Asia/Shanghai");
-  const [selectedChannels, setSelectedChannels] = useState<string[]>([]);
+  const [selectedChannels, setSelectedChannels] = useState<string[]>([
+    ...DEFAULT_DELIVERY_CHANNELS,
+  ]);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -97,7 +103,7 @@ export function Scheduled() {
       setPrompt("");
       setSchedule("0 9 * * 1-5");
       setTimezone("Asia/Shanghai");
-      setSelectedChannels([]);
+      setSelectedChannels([...DEFAULT_DELIVERY_CHANNELS]);
       setEditingId(null);
       await load();
     } catch (err) {
@@ -123,7 +129,7 @@ export function Scheduled() {
     setPrompt("");
     setSchedule("0 9 * * 1-5");
     setTimezone("Asia/Shanghai");
-    setSelectedChannels([]);
+    setSelectedChannels([...DEFAULT_DELIVERY_CHANNELS]);
     setCreateError(null);
   }
 
@@ -359,7 +365,9 @@ export function Scheduled() {
                 );
               })}
             </div>
-            <p className={hintClass}>不选则结果只保存在 Web UI（会话/运行记录）。</p>
+            <p className={hintClass}>
+              默认勾选 App，结果会进 App 的「研报」页并发手机通知；全都不选则只留在 Web UI。
+            </p>
           </div>
         )}
 
