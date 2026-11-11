@@ -1,0 +1,10 @@
+{
+  "codes": ["300613.SZ"],
+  "start_date": "2023-01-03",
+  "end_date": "2026-09-11",
+  "source": "local",
+  "interval": "1D",
+  "engine": "daily",
+  "benchmark": "399006.SZ",
+  "initial_capital": 1000000
+}

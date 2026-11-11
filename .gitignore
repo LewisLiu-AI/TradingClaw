@@ -13,6 +13,7 @@ node_modules/
 
 # Backtest output artifacts
 results/
+reports/*/run/artifacts/
 
 .env
 agent/.env

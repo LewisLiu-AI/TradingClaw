@@ -1,0 +1,78 @@
+{
+  "artifacts": [
+    {
+      "path": "artifacts/equity.csv",
+      "sha256": "2e7ae1e2165294b66ab31771aac46964195843abda8cf714310e9f02a00c881f",
+      "size_bytes": 55328
+    },
+    {
+      "path": "artifacts/metrics.csv",
+      "sha256": "197d6e00ef999c5f8e2100b7d7f5a2f61e9c80b3a47bea45d854c4f00dd19edf",
+      "size_bytes": 388
+    },
+    {
+      "path": "artifacts/ohlcv_301526.SZ.csv",
+      "sha256": "98343161933002b6bb9eb04e7f27685e7b50daed553fa9ee190ee20bdf4ef18b",
+      "size_bytes": 23901
+    },
+    {
+      "path": "artifacts/positions.csv",
+      "sha256": "22732a6bec15cfb960dd078fa5c1d0e6f6899723acab490be88ecf9c9674ceb2",
+      "size_bytes": 8360
+    },
+    {
+      "path": "artifacts/trades.csv",
+      "sha256": "3c566f90f4cf7abeaebd832d70c871b119fc05982ea3cfb3d89985d92c012025",
+      "size_bytes": 4589
+    },
+    {
+      "path": "code/signal_engine.py",
+      "sha256": "ded9fa4af587c2286279160b837f12b7671aa6d5790a53588d75939903a47087",
+      "size_bytes": 1148
+    },
+    {
+      "path": "config.json",
+      "sha256": "20815eed058aecdabdc4b4e2bacff7e19c043c5451cd9ee1b1272167dd7d9859",
+      "size_bytes": 207
+    }
+  ],
+  "backtest": {
+    "codes": [
+      "301526.SZ"
+    ],
+    "end_date": "2026-09-11",
+    "engine": "daily",
+    "interval": "1D",
+    "source": "local",
+    "start_date": "2024-06-01"
+  },
+  "data_sources": [
+    "local"
+  ],
+  "generated_at": "2026-09-12T15:19:12.197255Z",
+  "metrics": {
+    "annual_return": 1.9351481094689018,
+    "avg_holding_days": 9.0,
+    "benchmark_return": 6.6725,
+    "calmar": 5.9722,
+    "excess_return": 3.086084,
+    "final_value": 10758584.258944929,
+    "information_ratio": 0.1347,
+    "max_consecutive_loss": 3,
+    "max_drawdown": -0.3240286664466702,
+    "profit_factor": 4.3297,
+    "profit_loss_ratio": 3.1903,
+    "sharpe": 2.0024519617334984,
+    "sortino": 3.2297,
+    "total_return": 9.758584258944929,
+    "trade_count": 33,
+    "win_rate": 0.5757575757575758
+  },
+  "reproducibility": {
+    "config_hash": "20815eed058aecdabdc4b4e2bacff7e19c043c5451cd9ee1b1272167dd7d9859",
+    "strategy_hash": "ded9fa4af587c2286279160b837f12b7671aa6d5790a53588d75939903a47087"
+  },
+  "run_dir": "/Users/lewis/code/TradingClaw/reports/301526_swing_study/run",
+  "schema_version": "0.1",
+  "warnings": []
+}

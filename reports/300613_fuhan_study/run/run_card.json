@@ -1,0 +1,78 @@
+{
+  "artifacts": [
+    {
+      "path": "artifacts/equity.csv",
+      "sha256": "7397a6c4324c2d1c4ff7b657f69aa33cef798ed2c18793da21b55dbd4fb06305",
+      "size_bytes": 83528
+    },
+    {
+      "path": "artifacts/metrics.csv",
+      "sha256": "f5df9de5b99ca2ec22e13bd143c7e17885325fd7998285efa54dd58be1fbb80f",
+      "size_bytes": 388
+    },
+    {
+      "path": "artifacts/ohlcv_300613.SZ.csv",
+      "sha256": "117047a534c88bca697ccd4782dce04d95032996716870c7c9777ccb65eb2531",
+      "size_bytes": 39734
+    },
+    {
+      "path": "artifacts/positions.csv",
+      "sha256": "c64675a7dcfcf9e63180a9090535c57587c89b9208de51df841ab0cdb0313a11",
+      "size_bytes": 13310
+    },
+    {
+      "path": "artifacts/trades.csv",
+      "sha256": "33c308f0a88729c8f8e461908c79113f7c124737976bd28666f9a0072de241f7",
+      "size_bytes": 1847
+    },
+    {
+      "path": "code/signal_engine.py",
+      "sha256": "edbd3022747a1ef689fcf0fff7fc02c7ebabeed33ebf2dedefe6dd3f555eee3c",
+      "size_bytes": 1136
+    },
+    {
+      "path": "config.json",
+      "sha256": "6c6b9bccf98584b50a09b6c14523f8e429af46b57c87c029da4999215a8b8351",
+      "size_bytes": 207
+    }
+  ],
+  "backtest": {
+    "codes": [
+      "300613.SZ"
+    ],
+    "end_date": "2026-09-11",
+    "engine": "daily",
+    "interval": "1D",
+    "source": "local",
+    "start_date": "2023-01-03"
+  },
+  "data_sources": [
+    "local"
+  ],
+  "generated_at": "2026-09-13T10:49:03.351048Z",
+  "metrics": {
+    "annual_return": 0.48999862862741095,
+    "avg_holding_days": 16.8,
+    "benchmark_return": 0.328639,
+    "calmar": 3.0481,
+    "excess_return": 2.734854,
+    "final_value": 4063493.061034176,
+    "information_ratio": 0.4489,
+    "max_consecutive_loss": 1,
+    "max_drawdown": -0.16075434009858366,
+    "profit_factor": 6.2232,
+    "profit_loss_ratio": 1.867,
+    "sharpe": 1.50108802712041,
+    "sortino": 1.634,
+    "total_return": 3.063493061034176,
+    "trade_count": 13,
+    "win_rate": 0.7692307692307693
+  },
+  "reproducibility": {
+    "config_hash": "6c6b9bccf98584b50a09b6c14523f8e429af46b57c87c029da4999215a8b8351",
+    "strategy_hash": "edbd3022747a1ef689fcf0fff7fc02c7ebabeed33ebf2dedefe6dd3f555eee3c"
+  },
+  "run_dir": "/Users/lewis/code/TradingClaw/reports/300613_fuhan_study/run",
+  "schema_version": "0.1",
+  "warnings": []
+}

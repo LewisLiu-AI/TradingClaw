@@ -1,0 +1,23 @@
+[extra] --- fetch_fund_flow ---
+[extra]   放弃 get: ProxyError
+[extra] fund_flow: 空
+[extra] --- fetch_holder_num ---
+[extra] holder_num: 225 行 10 列
+[extra] --- fetch_dragon_tiger ---
+[extra] dragon_tiger: 37 行 16 列
+[extra] --- fetch_dragon_tiger_seats ---
+[extra] dt_seats_buy: 163 行 20 列
+[extra] dt_seats_sell: 185 行 20 列
+[extra] --- fetch_north_holding ---
+[extra] north_holding: 空(可能非陆股通标的)
+[extra] --- fetch_inst_hold ---
+[extra] inst_hold: 500 行 41 列
+[extra] --- fetch_holder_change ---
+[extra] holder_change: 45 行 24 列
+[extra] --- fetch_forecast ---
+[extra] forecast: 24 行 27 列
+[extra] --- fetch_dividend ---
+[extra] dividend: 10 行 30 列
+[extra] --- fetch_lockup ---
+[extra] lockup: 2 行 24 列
+[extra] 完成, 目录共 12 个 CSV

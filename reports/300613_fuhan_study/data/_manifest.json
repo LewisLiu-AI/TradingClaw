@@ -1,0 +1,25 @@
+{
+  "symbol": "300613.SZ",
+  "start": "2023-01-01",
+  "end": "2026-09-12",
+  "files": [
+    "announcements.csv",
+    "block_trade.csv",
+    "dividend.csv",
+    "dragon_tiger.csv",
+    "dt_seats_buy.csv",
+    "dt_seats_sell.csv",
+    "forecast.csv",
+    "holder_change.csv",
+    "holder_num.csv",
+    "idx_cyb.csv",
+    "idx_hs300.csv",
+    "inst_hold.csv",
+    "lockup.csv",
+    "margin.csv",
+    "mkt_margin.csv",
+    "px_hfq.csv",
+    "px_qfq.csv",
+    "px_raw.csv"
+  ]
+}

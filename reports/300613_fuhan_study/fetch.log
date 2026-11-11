@@ -1,0 +1,43 @@
+[fetch] symbol=300613.SZ window=2023-01-01..2026-09-12 -> ./data
+[fetch] --- prices ---
+[fetch]   放弃 get: ProxyError
+[fetch]   px_raw: 东财失败, 用新浪兜底
+[fetch]   turnover: 判定为小数口径, 已 ×100 归一为百分数
+[fetch] px_raw: 886 行 2023-01-03~2026-09-11
+[fetch]   放弃 get: ProxyError
+[fetch]   px_qfq: 东财失败, 用新浪兜底
+[fetch]   turnover: 判定为小数口径, 已 ×100 归一为百分数
+[fetch] px_qfq: 886 行 2023-01-03~2026-09-11
+[fetch]   放弃 get: ProxyError
+[fetch]   px_hfq: 东财失败, 用新浪兜底
+[fetch]   turnover: 判定为小数口径, 已 ×100 归一为百分数
+[fetch] px_hfq: 886 行 2023-01-03~2026-09-11
+[fetch] --- index ---
+[fetch]   放弃 get: ProxyError
+[fetch] idx_cyb: 空
+[fetch]   放弃 get: ProxyError
+[fetch] idx_hs300: 空
+[fetch]   放弃 get: ProxyError
+[fetch] idx_zz500: 空
+[fetch]   放弃 get: ProxyError
+[fetch] idx_cyb50: 空
+[fetch]   放弃 get: ProxyError
+[fetch] mkt_sse: 空
+[fetch]   放弃 get: ProxyError
+[fetch] mkt_szse: 空
+[fetch]   放弃 get: ProxyError
+[fetch] mkt_csi500: 空
+[fetch]   放弃 get: ProxyError
+[fetch] mkt_sse50: 空
+[fetch] --- margin ---
+[fetch] margin: 945 行 2022-10-24~2026-09-10
+[fetch] --- market_margin ---
+[fetch]   market_margin_sz: 3795 行, 非空 3795
+[fetch]   market_margin_sh: 3993 行, 非空 3993
+[fetch] mkt_margin: 3993 行 2010-03-31~2026-09-10
+[fetch]   ⚠️ 两市合计缺 201/3993 天 —— **分析请用 mkt_rz_balance_sh(沪市单边, 完整)**
+[fetch] --- block ---
+[fetch] block_trade: 210 行 2020-05-08~2026-05-25
+[fetch] --- ann ---
+[fetch] announcements: 197 行
+[fetch] 完成, 18 个 CSV。**下一步: python validate_data.py ./data**
