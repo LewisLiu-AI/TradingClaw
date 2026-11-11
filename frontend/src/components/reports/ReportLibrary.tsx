@@ -54,9 +54,21 @@ function skillLabel(skill: string | null): string {
   return getSkill(skill)?.name ?? skill;
 }
 
+/** Reports a scheduled job produced, whether stored as a file or a chat reply. */
+export function isScheduledReport(report: {
+  source: string;
+  origin?: "run" | "scheduled" | null;
+}): boolean {
+  return (report.origin ?? report.source) === "scheduled";
+}
+
 /** Facet a report belongs to: scheduled runs are their own bucket. */
-function facetKey(report: { source: string; skill: string | null }): string {
-  if (report.source === "scheduled") return "__scheduled__";
+function facetKey(report: {
+  source: string;
+  origin?: "run" | "scheduled" | null;
+  skill: string | null;
+}): string {
+  if (isScheduledReport(report)) return "__scheduled__";
   return report.skill ?? "__generic__";
 }
 
@@ -241,7 +253,7 @@ export function ReportLibrary({ reports, loading, error, onReload, onOpenSession
                         </span>
                       )}
                       <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground/70">
-                        {report.source === "scheduled" ? (
+                        {isScheduledReport(report) ? (
                           <span className="rounded bg-muted px-1.5 py-0.5 font-medium text-muted-foreground">
                             定时任务
                           </span>
@@ -378,7 +390,7 @@ function ReportViewer({
                     : "bg-primary/10 text-primary",
                 )}
               >
-                {report.source === "scheduled"
+                {isScheduledReport(report)
                   ? "定时任务"
                   : skillLabel(report.skill ?? detail?.skill ?? null)}
               </span>

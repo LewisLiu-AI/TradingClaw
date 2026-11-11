@@ -47,6 +47,10 @@ _ORDINAL_HEADING_RE = re.compile(r"^[一二三四五六七八九十]+\s*[、.．
 # and only ever replies in chat — nothing is written to disk. Those replies are
 # real reports, so the archive reads them back from the session runtime.
 _SCHEDULED_TITLE_PREFIX = "scheduled-research:"
+# Newer runs also archive the reply as a run directory (``scheduled_<ts>_<job>``).
+# Those keep ``source="run"`` (the file is what gets read) but carry
+# ``origin="scheduled"`` so the UI still buckets them under 定时任务.
+_SCHEDULED_RUN_PREFIX = "scheduled_"
 _MAX_SCHEDULED_SESSIONS = 120
 # First meaningful sentence, used as the list preview.
 _PREVIEW_LIMIT = 180
@@ -140,12 +144,21 @@ def _build_report_meta(run_dir: Path, file_path: Path) -> Optional[Dict[str, Any
     req = _read_json(run_dir / "req.json")
     prompt = ""
     session_id = None
+    scheduled_job_id = None
     if isinstance(req, dict):
         prompt = str(req.get("prompt") or "")
         ctx = req.get("context")
         if isinstance(ctx, dict):
             session_id = ctx.get("session_id") or None
+            scheduled_job_id = ctx.get("scheduled_job_id") or None
         session_id = session_id or req.get("session_id") or None
+
+    # A scheduled job that archived itself writes the same run shape as a skill
+    # run. Keep the file as the read source but remember where it came from, so
+    # 「定时任务」 filters and counters keep working for new reports too.
+    archived_scheduled = run_dir.name.startswith(_SCHEDULED_RUN_PREFIX)
+    if archived_scheduled and not scheduled_job_id:
+        scheduled_job_id = run_dir.name.split("_")[-1] or None
 
     state = _read_json(run_dir / "state.json")
     run_status = None
@@ -164,6 +177,10 @@ def _build_report_meta(run_dir: Path, file_path: Path) -> Optional[Dict[str, Any
     return {
         "id": f"{run_dir.name}/{filename}",
         "source": "run",
+        # Producer, distinct from storage: an archived scheduled report is a
+        # real file (``source="run"``) that must still count as 定时任务.
+        "origin": "scheduled" if archived_scheduled else "run",
+        "job_id": scheduled_job_id,
         "run_id": run_dir.name,
         "filename": filename,
         "title": _extract_title(head, Path(filename).stem),
@@ -213,6 +230,7 @@ def _build_scheduled_meta(session: Any, prompt: str, reply: str) -> Dict[str, An
     return {
         "id": f"scheduled:{session_id}",
         "source": "scheduled",
+        "origin": "scheduled",
         "run_id": "",
         "filename": f"scheduled-{job_id[:8]}-{day}.md",
         "title": _extract_title(head, fallback),

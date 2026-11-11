@@ -344,3 +344,105 @@ def test_browser_navigation_serves_the_spa_shell(runs_dir: Path) -> None:
     api_response = _client().get("/research-reports", headers={"accept": "*/*"})
     assert api_response.headers["content-type"].startswith("application/json")
 
+
+# ---------------------------------------------------------------------------
+# Newer scheduled runs archive their reply as a run directory
+# ---------------------------------------------------------------------------
+
+ARCHIVED_JOB_ID = "aaf9b07c-3f91-4c98-9ea3-12378254b378"
+ARCHIVED_RUN_ID = "scheduled_20261109_083000_aaf9b07c"
+ARCHIVED_BODY = SCHEDULED_REPLY + (
+    "\n### 二、昨日异常成交量排名\n\n"
+    "中际旭创、工业富联、寒武纪成交额居前，换手率均超过 8%，"
+    "资金集中在算力硬件与半导体设备两条线上。\n"
+)
+
+
+def _write_archived_run(root: Path, session_id: str = "archived01") -> Path:
+    """Reproduce what ``_archive_scheduled_report`` writes to disk."""
+    run_dir = root / ARCHIVED_RUN_ID
+    run_dir.mkdir(parents=True)
+    (run_dir / "scheduled-20261109-0830.md").write_text(ARCHIVED_BODY, encoding="utf-8")
+    (run_dir / "req.json").write_text(
+        json.dumps(
+            {
+                "prompt": SCHEDULED_PROMPT,
+                "context": {"session_id": session_id, "scheduled_job_id": ARCHIVED_JOB_ID},
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    (run_dir / "state.json").write_text('{"status": "success"}', encoding="utf-8")
+    return run_dir
+
+
+def test_archived_scheduled_run_keeps_scheduled_origin(runs_dir: Path) -> None:
+    """A file-backed scheduled report stays readable *and* counts as 定时任务."""
+    _write_archived_run(runs_dir)
+
+    reports = _client().get("/research-reports").json()["reports"]
+    archived = next(r for r in reports if r["run_id"] == ARCHIVED_RUN_ID)
+
+    # Storage is a file, so the reader must use the run endpoint...
+    assert archived["source"] == "run"
+    assert archived["filename"] == "scheduled-20261109-0830.md"
+    # ...while the producer is the scheduled job.
+    assert archived["origin"] == "scheduled"
+    assert archived["job_id"] == ARCHIVED_JOB_ID
+    assert archived["session_id"] == "archived01"
+    assert archived["title"] == "A股盘前扫描 · 2026年11月6日（周五）"
+
+    detail = _client().get(f"/research-reports/{ARCHIVED_RUN_ID}/scheduled-20261109-0830.md")
+    assert detail.status_code == 200
+    assert detail.json()["content"] == ARCHIVED_BODY
+    assert detail.json()["origin"] == "scheduled"
+
+
+def test_plain_run_reports_keep_run_origin(runs_dir: Path) -> None:
+    reports = _client().get("/research-reports").json()["reports"]
+    checklist = next(r for r in reports if r["filename"] == "巴菲特Checklist-小商品城.md")
+    assert checklist["origin"] == "run"
+    assert checklist["job_id"] is None
+
+
+def test_archive_writes_a_listable_report(runs_dir: Path) -> None:
+    """End-to-end: the dispatcher's archive call shows up in the archive list."""
+    from types import SimpleNamespace
+
+    from src.api.scheduled_routes import _archive_scheduled_report
+
+    job = SimpleNamespace(id=ARCHIVED_JOB_ID, prompt=SCHEDULED_PROMPT)
+    host = SimpleNamespace(RUNS_DIR=str(runs_dir))
+
+    run_id = _archive_scheduled_report(host, job, "archived01", ARCHIVED_BODY)
+    assert run_id
+    assert run_id.startswith("scheduled_")
+
+    reports = _client().get("/research-reports").json()["reports"]
+    archived = next(r for r in reports if r["run_id"] == run_id)
+    assert archived["origin"] == "scheduled"
+    assert archived["job_id"] == ARCHIVED_JOB_ID
+    assert archived["session_id"] == "archived01"
+    assert archived["status"] == "success"
+
+
+def test_archived_report_is_not_duplicated_by_the_session_fallback(
+    runs_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Once the run is on disk the chat-reply fallback must skip that session."""
+    _write_archived_run(runs_dir, session_id="archived01")
+    session = _Session("archived01", f"scheduled-research:{ARCHIVED_JOB_ID}", "2026-11-09T00:30:00+00:00")
+    service = _FakeSessionService(
+        [session],
+        {"archived01": [_Msg("user", SCHEDULED_PROMPT), _Msg("assistant", ARCHIVED_BODY)]},
+    )
+    monkeypatch.setattr(api_server, "_get_session_service", lambda: service)
+
+    reports = [
+        r for r in _client().get("/research-reports").json()["reports"] if r["session_id"] == "archived01"
+    ]
+    assert len(reports) == 1, reports
+    assert reports[0]["source"] == "run"
+
+

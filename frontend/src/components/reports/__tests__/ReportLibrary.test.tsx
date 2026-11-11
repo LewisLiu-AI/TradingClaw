@@ -174,4 +174,34 @@ describe("ReportLibrary", () => {
     expect(screen.getByText(scheduled.title)).toBeInTheDocument();
     expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
   });
+
+  it("counts an archived scheduled run as 定时任务 but reads it from disk", async () => {
+    // Newer scheduled runs write a run dir: storage is a file, producer is a job.
+    const archived = makeReport({
+      id: "scheduled_20261109_083000_aaf9b07c/scheduled-20261109-0830.md",
+      source: "run",
+      origin: "scheduled",
+      job_id: "aaf9b07c-3f91-4c98-9ea3-12378254b378",
+      run_id: "scheduled_20261109_083000_aaf9b07c",
+      filename: "scheduled-20261109-0830.md",
+      title: "A股盘前扫描 · 2026年11月9日（周一）",
+      skill: null,
+      session_id: "archived01",
+    });
+    getResearchReport.mockResolvedValue({ ...archived, content: "## 一、昨日A股复盘" });
+    render(<ReportLibrary reports={[makeReport(), archived]} {...baseProps} />);
+
+    // Bucketed under 定时任务 (alongside the skill report, which gets its own facet).
+    await userEvent.click(screen.getByRole("button", { name: /定时任务 1/ }));
+    expect(screen.getByText(archived.title)).toBeInTheDocument();
+    expect(screen.queryByText(TITLE)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: `打开研报 ${archived.title}` }));
+    expect(getResearchReport).toHaveBeenCalledWith(
+      "scheduled_20261109_083000_aaf9b07c",
+      "scheduled-20261109-0830.md",
+    );
+    expect(getScheduledResearchReport).not.toHaveBeenCalled();
+    expect(await screen.findByTestId("markdown")).toHaveTextContent("昨日A股复盘");
+  });
 });

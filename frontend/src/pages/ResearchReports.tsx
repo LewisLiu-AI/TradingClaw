@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { CalendarClock, FileText, RefreshCw, Sparkles } from "lucide-react";
-import { ReportLibrary } from "@/components/reports/ReportLibrary";
+import { ReportLibrary, isScheduledReport } from "@/components/reports/ReportLibrary";
 import { useResearchReports } from "@/hooks/useResearchReports";
 import { cn } from "@/lib/utils";
 
@@ -18,9 +18,9 @@ export function ResearchReports() {
   const { reports, loading, error, reload } = useResearchReports(120);
 
   const stats = useMemo(() => {
-    const scheduled = reports.filter((r) => r.source === "scheduled").length;
+    const scheduled = reports.filter((r) => isScheduledReport(r)).length;
     const skills = new Set(
-      reports.filter((r) => r.source !== "scheduled" && r.skill).map((r) => r.skill as string),
+      reports.filter((r) => !isScheduledReport(r) && r.skill).map((r) => r.skill as string),
     );
     return { total: reports.length, scheduled, skills: skills.size };
   }, [reports]);

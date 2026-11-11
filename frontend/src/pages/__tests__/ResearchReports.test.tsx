@@ -41,6 +41,24 @@ const reports: ResearchReportSummary[] = [
     subdir: "",
     job_id: "aaf9b07c-3f91-4c98-9ea3-12378254b378",
   },
+  {
+    // Newer scheduled runs archive themselves as a run dir: `source` is the
+    // storage (a readable file) while `origin` is still the scheduled job.
+    id: "scheduled_20261109_083000_aaf9b07c/scheduled-20261109-0830.md",
+    source: "run",
+    origin: "scheduled",
+    run_id: "scheduled_20261109_083000_aaf9b07c",
+    filename: "scheduled-20261109-0830.md",
+    title: "A股盘前扫描 · 2026年11月9日（周一）",
+    preview: "隔夜美股收涨。",
+    size: 14002,
+    updated_at: new Date().toISOString(),
+    session_id: "archived01",
+    skill: null,
+    status: "success",
+    subdir: "",
+    job_id: "aaf9b07c-3f91-4c98-9ea3-12378254b378",
+  },
 ];
 
 vi.mock("@/hooks/useResearchReports", () => ({
@@ -63,6 +81,18 @@ describe("ResearchReports page", () => {
     // One skill report + one scheduled run.
     expect(screen.getByText("A股盘前扫描 · 2026年11月6日（周五）")).toBeInTheDocument();
     expect(screen.getByText("巴菲特买入前 Checklist — 小商品城")).toBeInTheDocument();
+  });
+
+  it("counts archived scheduled runs as 定时任务, not as skill output", () => {
+    render(
+      <MemoryRouter>
+        <ResearchReports />
+      </MemoryRouter>,
+    );
+
+    // 2 scheduled (one chat-only, one archived to disk) + 1 skill report.
+    expect(screen.getByText("自动归档").parentElement).toHaveTextContent("2");
+    expect(screen.getByText("1 个技能")).toBeInTheDocument();
   });
 
   it("refreshes the archive on demand", async () => {

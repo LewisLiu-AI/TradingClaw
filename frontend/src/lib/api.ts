@@ -455,8 +455,13 @@ export interface PluginsResponse {
  */
 export interface ResearchReportSummary {
   id: string;
-  /** `run` = markdown written to a run dir, `scheduled` = a scheduled job's chat reply. */
+  /** Where the content is read from: a run-dir file, or a scheduled chat reply. */
   source: "run" | "scheduled";
+  /**
+   * What produced the report. Archived scheduled runs are stored as files
+   * (`source: "run"`) but still belong to 定时任务, so filters key off this.
+   */
+  origin?: "run" | "scheduled";
   run_id: string;
   filename: string;
   title: string;
