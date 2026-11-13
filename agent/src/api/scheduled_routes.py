@@ -135,6 +135,7 @@ async def _dispatch_scheduled_research_job(job) -> None:
     reply = await _wait_for_scheduled_reply(svc, session.session_id, attempt_id)
     if reply is None:
         raise TimeoutError("scheduled research run produced no reply within the timeout")
+    reply = await _ensure_full_report_reply(svc, session.session_id, reply)
 
     # Archive before delivery: the report archive is the durable copy, channel
     # delivery is best-effort.
@@ -184,6 +185,71 @@ def _scheduled_run_timeout_s() -> float:
     if raw.isdigit():
         return float(raw)
     return 3600.0
+
+
+# ---------------------------------------------------------------------------
+# Archive-stub guard
+#
+# Known failure mode (2026-11-11~13, the 科创50 job): the model writes the full
+# report into its reasoning stream and answers with a short bookkeeping ack
+# like「已存档（仅结论索引，正文即上方全文）」. Reasoning is visible in Feishu
+# chats (``show_reasoning`` defaults to true) but is never archived to the
+# report library nor delivered to WeChat/App — only the final reply text is.
+# Detect such stub replies and re-ask inside the same session so the report
+# itself lands in the reply.
+# ---------------------------------------------------------------------------
+
+_STUB_REASK_MAX = 2
+# A reply shorter than this without a markdown title cannot carry a real report.
+_STUB_MIN_BODY_CHARS = 1200
+
+_STUB_REASK_PROMPT = (
+    "你上一条回复只是一个「已存档/存档索引」式的确认，没有包含报告正文——这是不合格的最终回复。\n\n"
+    "事实澄清：你的思考过程（thinking）不会被归档为研报，也不会投递到微信、App 研报库；"
+    "只有你的最终回复正文才会被归档和投递。把正文写在思考里等于正文永久丢失。\n\n"
+    "请立刻把完整报告作为你的下一条回复重新输出：以 markdown 一级标题（#）开头，"
+    "包含报告中承诺的全部章节、表格与数据，一字不少，不要再附带任何存档说明或索引。"
+)
+
+
+def _looks_like_archive_stub(content: str | None) -> bool:
+    """Heuristic for "bookkeeping ack instead of the report itself" replies.
+
+    Real reports lead with a markdown title and are long; archive stubs are
+    short and lead with 存档-style phrasing (or claim the body is "above").
+    """
+    text = (content or "").strip()
+    if not text:
+        return True
+    if text.lstrip().startswith("#"):
+        return False
+    return len(text) < _STUB_MIN_BODY_CHARS
+
+
+async def _ensure_full_report_reply(session_service, session_id: str, reply):
+    """Re-ask inside the session until the reply carries the report itself.
+
+    Bounded by ``_STUB_REASK_MAX``; the last reply (stub or not) is returned so
+    archive/delivery degrade to best-effort instead of failing the run.
+    """
+    for _ in range(_STUB_REASK_MAX):
+        if not _looks_like_archive_stub(getattr(reply, "content", "")):
+            return reply
+        logger.warning(
+            "scheduled reply in session %s looks like an archive stub; re-asking",
+            session_id,
+        )
+        send_result = await session_service.send_message(session_id, _STUB_REASK_PROMPT)
+        attempt_id = (
+            send_result.get("attempt_id") if isinstance(send_result, dict) else None
+        )
+        next_reply = await _wait_for_scheduled_reply(
+            session_service, session_id, attempt_id
+        )
+        if next_reply is None:
+            break
+        reply = next_reply
+    return reply
 
 
 async def _wait_for_scheduled_reply(session_service, session_id: str, attempt_id: str | None):
