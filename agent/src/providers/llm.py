@@ -382,6 +382,19 @@ def _deepseek_adapter_mode() -> str:
     return aliases.get(mode, mode or "auto")
 
 
+def _force_streaming_enabled() -> bool:
+    """Return True when the provider gateway only accepts streaming chat.
+
+    Some gateways (e.g. WorkBuddy copilot) reject non-stream ``POST
+    /chat/completions`` with HTTP 400. With ``streaming=True`` langchain
+    routes ``.invoke()`` through the streaming endpoint and aggregates the
+    chunks, so invoke-based callers (auto-compact summary, vision tool)
+    keep working unchanged.
+    """
+    flag = get_env_config().llm.vibe_trading_llm_force_streaming.strip().lower()
+    return flag in {"1", "true", "yes", "on"}
+
+
 def _build_native_deepseek(
     *,
     model: str,
@@ -412,6 +425,7 @@ def _build_native_deepseek(
         callbacks=callbacks,
         api_key=api_key or None,
         base_url=base_url or None,
+        streaming=_force_streaming_enabled(),
     )
 
 
@@ -646,6 +660,7 @@ def build_llm(*, model_name: Optional[str] = None, callbacks: Any = None) -> Any
         "callbacks": callbacks,
         "extra_body": {"reasoning": {"effort": effort}} if effort and caps.openrouter_reasoning_body else None,
         "vibe_provider": provider,
+        "streaming": _force_streaming_enabled(),
     }
     if caps.default_headers:
         headers = dict(caps.default_headers)

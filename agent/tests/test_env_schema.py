@@ -77,6 +77,7 @@ class TestEnvConfigDefaults:
         assert c.llm.max_retries == 2
         assert c.llm.langchain_reasoning_effort == ""
         assert c.llm.vibe_trading_deepseek_adapter == "auto"
+        assert c.llm.vibe_trading_llm_force_streaming == ""
         assert c.llm.moonshot_user_agent == ""
         assert c.llm.openai_codex_base_url == "https://chatgpt.com/backend-api/codex/responses"
 
@@ -235,6 +236,19 @@ class TestEnvConfigOverride:
         assert c.swarm.swarm_max_workers == 8
         assert c.data.ccxt_exchange == "okx"
         assert c.api.cors_origins == "http://localhost:3000"
+
+    def test_force_streaming_override(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("VIBE_TRADING_LLM_FORCE_STREAMING", "1")
+
+        c = EnvConfig()
+        assert c.llm.vibe_trading_llm_force_streaming == "1"
+
+        monkeypatch.delenv("VIBE_TRADING_LLM_FORCE_STREAMING")
+
+        c2 = EnvConfig()
+        assert c2.llm.vibe_trading_llm_force_streaming == ""
 
 
 # ===================================================================

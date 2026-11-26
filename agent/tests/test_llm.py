@@ -252,6 +252,56 @@ class TestMinimaxTemperature:
         assert captured["temperature"] == 0.7
 
 
+class TestForceStreaming:
+    """VIBE_TRADING_LLM_FORCE_STREAMING makes build_llm construct the client
+    with streaming=True so .invoke() routes through the streaming endpoint
+    (required by gateways that reject non-stream chat requests)."""
+
+    def _capture(self, env: dict[str, str]) -> dict:
+        import src.providers.llm as llm_mod
+        llm_mod._dotenv_loaded = True
+
+        captured: dict = {}
+
+        class _FakeChatOpenAI:
+            def __init__(self, **kwargs: object) -> None:
+                captured.update(kwargs)
+
+        with patch.dict(os.environ, env, clear=True):
+            with patch.object(llm_mod, "ChatOpenAIWithReasoning", _FakeChatOpenAI):
+                build_llm()
+        return captured
+
+    def test_streaming_disabled_by_default(self) -> None:
+        captured = self._capture({
+            "LANGCHAIN_PROVIDER": "openai",
+            "OPENAI_API_KEY": "sk-test",
+            "LANGCHAIN_MODEL_NAME": "gpt-4",
+        })
+        assert captured["streaming"] is False
+
+    def test_streaming_enabled_via_env(self) -> None:
+        captured = self._capture({
+            "LANGCHAIN_PROVIDER": "deepseek",
+            "DEEPSEEK_API_KEY": "ck-test",
+            "DEEPSEEK_BASE_URL": "https://copilot.tencent.com/v2",
+            "LANGCHAIN_MODEL_NAME": "deepseek-v4.1-flash",
+            "VIBE_TRADING_DEEPSEEK_ADAPTER": "openai-compatible",
+            "VIBE_TRADING_LLM_FORCE_STREAMING": "1",
+        })
+        assert captured["streaming"] is True
+
+    def test_streaming_truthy_values(self) -> None:
+        for flag in ("true", "YES", "on"):
+            captured = self._capture({
+                "LANGCHAIN_PROVIDER": "openai",
+                "OPENAI_API_KEY": "sk-test",
+                "LANGCHAIN_MODEL_NAME": "gpt-4",
+                "VIBE_TRADING_LLM_FORCE_STREAMING": flag,
+            })
+            assert captured["streaming"] is True, f"flag={flag!r} must enable streaming"
+
+
 class TestReasoningEffortPassthrough:
     """LANGCHAIN_REASONING_EFFORT is forwarded as extra_body.reasoning.effort
     to the underlying OpenAI-compatible client. Used for OpenRouter-style
