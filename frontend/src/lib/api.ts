@@ -323,6 +323,7 @@ export interface LLMSettings {
   timeout_seconds: number;
   max_retries: number;
   reasoning_effort: string;
+  force_streaming: boolean;
   sse_timeout_seconds: number;
   env_path: string;
   providers: LLMProviderOption[];
@@ -338,6 +339,8 @@ export interface UpdateLLMSettingsRequest {
   timeout_seconds: number;
   max_retries: number;
   reasoning_effort?: string;
+  /** undefined = leave VIBE_TRADING_LLM_FORCE_STREAMING untouched */
+  force_streaming?: boolean | null;
 }
 
 export interface DataSourceSettings {

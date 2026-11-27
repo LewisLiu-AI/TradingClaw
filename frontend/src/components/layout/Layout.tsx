@@ -7,6 +7,7 @@ import { useDarkMode } from "@/hooks/useDarkMode";
 import { api, type SessionItem } from "@/lib/api";
 import { useAgentStore } from "@/stores/agent";
 import { ConnectionBanner } from "@/components/layout/ConnectionBanner";
+import { LLMProviderSwitcher } from "@/components/layout/LLMProviderSwitcher";
 import { SUPPORTED_LANGUAGES } from "@/i18n";
 
 // Scheduled runs are titled "scheduled-research:<job uuid>" by the executor.
@@ -235,6 +236,7 @@ export function Layout() {
         <div className={cn("border-t", collapsed ? "p-1 flex flex-col items-center gap-1" : "p-3 space-y-2")}>
           {collapsed ? (
             <>
+              <LLMProviderSwitcher collapsed />
               <button onClick={toggle} className="p-1.5 text-muted-foreground hover:text-foreground rounded transition-colors" title={dark ? t('layout.light') : t('layout.dark')}>
                 {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
               </button>
@@ -263,6 +265,7 @@ export function Layout() {
                 </div>
               </div>
               <div className="flex flex-col gap-1">
+                <LLMProviderSwitcher />
                 <LanguageSwitcher />
                 <p className="text-[10px] text-muted-foreground/60">{t('app.version')}</p>
               </div>

@@ -214,6 +214,18 @@
       "sessionSearch": "بحث الجلسات"
     }
   },
+  "llmSwitcher": {
+    "label": "مزود النموذج",
+    "model": "النموذج",
+    "apiKey": "مفتاح API",
+    "apiKeyPlaceholder": "اتركه فارغًا لاستخدام المفتاح المحفوظ",
+    "switch": "تبديل",
+    "cancel": "إلغاء",
+    "manage": "الإدارة في صفحة الإعدادات",
+    "success": "تم التبديل إلى {{provider}}",
+    "failed": "فشل التبديل",
+    "unavailable": "تعذر تحميل قائمة المزودين"
+  },
   "settings": {
     "title": "الإعدادات",
     "authRequired": "المصادقة مطلوبة",

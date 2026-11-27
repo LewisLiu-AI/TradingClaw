@@ -38,6 +38,15 @@
     "api_key_required": true
   },
   {
+    "name": "workbuddy",
+    "label": "WorkBuddy Gateway",
+    "api_key_env": "WORKBUDDY_API_KEY",
+    "base_url_env": "WORKBUDDY_BASE_URL",
+    "default_model": "deepseek-v4.1-flash",
+    "default_base_url": "https://copilot.tencent.com/v2",
+    "api_key_required": true
+  },
+  {
     "name": "gemini",
     "label": "Gemini",
     "api_key_env": "GEMINI_API_KEY",

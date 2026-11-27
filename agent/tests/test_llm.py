@@ -37,6 +37,13 @@ class TestProviderCapabilityAliases:
     def test_glm_provider_env_names_use_zhipu_env(self) -> None:
         assert provider_env_names("glm") == ("ZHIPU_API_KEY", "ZHIPU_BASE_URL")
 
+    def test_workbuddy_capabilities_capture_reasoning(self) -> None:
+        caps = get_provider_capabilities("workbuddy")
+        assert caps.name == "workbuddy"
+        assert provider_env_names("workbuddy") == ("WORKBUDDY_API_KEY", "WORKBUDDY_BASE_URL")
+        # The gateway relays DeepSeek-style reasoning_content on stream chunks.
+        assert caps.capture_reasoning is True
+
     def test_zhipu_captures_reasoning_without_replay(self) -> None:
         """GLM thinking models put chain-of-thought in ``reasoning_content`` (#458).
 
@@ -118,6 +125,15 @@ class TestSyncProviderEnv:
         })
         assert result["OPENAI_API_KEY"] == "ds-key-123"
         assert result["OPENAI_API_BASE"] == "https://api.deepseek.com/v1"
+
+    def test_workbuddy_provider(self) -> None:
+        result = self._run_sync({
+            "LANGCHAIN_PROVIDER": "workbuddy",
+            "WORKBUDDY_API_KEY": "ck-test-123",
+            "WORKBUDDY_BASE_URL": "https://copilot.tencent.com/v2",
+        })
+        assert result["OPENAI_API_KEY"] == "ck-test-123"
+        assert result["OPENAI_API_BASE"] == "https://copilot.tencent.com/v2"
 
     def test_groq_provider(self) -> None:
         result = self._run_sync({

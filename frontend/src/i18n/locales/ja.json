@@ -214,6 +214,18 @@
       "sessionSearch": "セッション検索"
     }
   },
+  "llmSwitcher": {
+    "label": "LLM プロバイダー",
+    "model": "モデル",
+    "apiKey": "API キー",
+    "apiKeyPlaceholder": "空欄 = 保存済みキーを利用",
+    "switch": "切り替え",
+    "cancel": "キャンセル",
+    "manage": "設定ページで管理",
+    "success": "{{provider}} に切り替えました",
+    "failed": "切り替えに失敗しました",
+    "unavailable": "プロバイダー一覧を取得できません"
+  },
   "settings": {
     "title": "設定",
     "authRequired": "認証が必要です",

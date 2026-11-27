@@ -214,6 +214,18 @@
       "sessionSearch": "会话搜索"
     }
   },
+  "llmSwitcher": {
+    "label": "模型供应商",
+    "model": "模型",
+    "apiKey": "API Key",
+    "apiKeyPlaceholder": "留空 = 沿用已保存的 key",
+    "switch": "切换",
+    "cancel": "取消",
+    "manage": "前往设置页管理",
+    "success": "已切换到 {{provider}}",
+    "failed": "切换失败",
+    "unavailable": "无法加载供应商列表"
+  },
   "settings": {
     "title": "设置",
     "authRequired": "需要认证",

@@ -219,6 +219,18 @@
       "sessionSearch": "Session Search"
     }
   },
+  "llmSwitcher": {
+    "label": "LLM Provider",
+    "model": "Model",
+    "apiKey": "API Key",
+    "apiKeyPlaceholder": "Leave blank to keep the saved key",
+    "switch": "Switch",
+    "cancel": "Cancel",
+    "manage": "Manage in Settings",
+    "success": "Switched to {{provider}}",
+    "failed": "Provider switch failed",
+    "unavailable": "Provider list unavailable"
+  },
   "settings": {
     "title": "Settings",
     "authRequired": "Authentication Required",

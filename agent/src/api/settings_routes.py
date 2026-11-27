@@ -54,6 +54,7 @@ class LLMSettingsResponse(BaseModel):
     timeout_seconds: int
     max_retries: int
     reasoning_effort: str
+    force_streaming: bool
     sse_timeout_seconds: int
     env_path: str
     providers: List[LLMProviderOption]
@@ -71,6 +72,9 @@ class UpdateLLMSettingsRequest(BaseModel):
     timeout_seconds: int = Field(120, ge=1, le=3600)
     max_retries: int = Field(2, ge=0, le=20)
     reasoning_effort: Optional[str] = None
+    # None = leave VIBE_TRADING_LLM_FORCE_STREAMING untouched; True/False write
+    # it explicitly (stream-only gateways such as WorkBuddy need True).
+    force_streaming: Optional[bool] = None
 
 
 class DataSourceSettingsResponse(BaseModel):
@@ -119,6 +123,7 @@ def _load_llm_providers() -> List[LLMProviderOption]:
 LLM_PROVIDERS = _load_llm_providers()
 LLM_PROVIDER_BY_NAME = {provider.name: provider for provider in LLM_PROVIDERS}
 LLM_REASONING_EFFORTS = {"", "low", "medium", "high", "max"}
+LLM_FORCE_STREAMING_TRUTHY = {"1", "true", "yes", "on"}
 LLM_API_KEY_PLACEHOLDERS = {"", "sk-or-v1-your-key-here", "sk-xxx", "xxx", "gsk_xxx"}
 TUSHARE_TOKEN_PLACEHOLDERS = {"", "your-tushare-token"}
 
@@ -211,6 +216,8 @@ def _build_llm_settings_response(
         timeout_seconds=host._coerce_int(env_values.get("TIMEOUT_SECONDS", "120"), 120),
         max_retries=host._coerce_int(env_values.get("MAX_RETRIES", "2"), 2),
         reasoning_effort=env_values.get("LANGCHAIN_REASONING_EFFORT", "").strip().lower(),
+        force_streaming=env_values.get("VIBE_TRADING_LLM_FORCE_STREAMING", "").strip().lower()
+        in LLM_FORCE_STREAMING_TRUTHY,
         sse_timeout_seconds=host._coerce_int(env_values.get("VIBE_TRADING_SSE_TIMEOUT", "90"), 90),
         env_path=host._project_relative_path(host.ENV_PATH),
         providers=LLM_PROVIDERS,
@@ -371,6 +378,11 @@ def register_settings_routes(
         }
         if reasoning_effort or "LANGCHAIN_REASONING_EFFORT" in current_values:
             updates["LANGCHAIN_REASONING_EFFORT"] = reasoning_effort
+
+        if payload.force_streaming is not None:
+            updates["VIBE_TRADING_LLM_FORCE_STREAMING"] = (
+                "1" if payload.force_streaming else ""
+            )
 
         if provider.api_key_env:
             if payload.clear_api_key:

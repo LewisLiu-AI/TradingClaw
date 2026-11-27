@@ -53,6 +53,7 @@ def test_get_llm_settings_is_side_effect_free_and_hides_placeholders(
     assert not Path(body["env_path"]).is_absolute()
     assert body["env_path"].endswith(".env")
     assert body["reasoning_effort"] == "max"
+    assert body["force_streaming"] is False
     assert not (tmp_path / ".env").exists()
 
 
@@ -112,6 +113,75 @@ def test_update_llm_settings_persists_project_env(
     assert "OPENROUTER_API_KEY=or-secret-value" in env_text
     assert "LANGCHAIN_REASONING_EFFORT=max" in env_text
     assert "sk-or-v1-your-key-here" not in env_text
+
+
+def test_update_llm_settings_force_streaming_true_persists(
+    client: TestClient, tmp_path: Path,
+) -> None:
+    response = client.put(
+        "/settings/llm",
+        json={
+            "provider": "workbuddy",
+            "model_name": "deepseek-v4.1-flash",
+            "base_url": "https://copilot.tencent.com/v2",
+            "api_key": "ck-secret-value",
+            "force_streaming": True,
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["provider"] == "workbuddy"
+    assert body["force_streaming"] is True
+
+    env_text = (tmp_path / ".env").read_text(encoding="utf-8")
+    assert "VIBE_TRADING_LLM_FORCE_STREAMING=1" in env_text
+    assert "WORKBUDDY_API_KEY=ck-secret-value" in env_text
+    assert "WORKBUDDY_BASE_URL=https://copilot.tencent.com/v2" in env_text
+
+
+def test_update_llm_settings_force_streaming_false_disables(
+    client: TestClient, tmp_path: Path,
+) -> None:
+    (tmp_path / ".env").write_text(
+        "VIBE_TRADING_LLM_FORCE_STREAMING=1\n", encoding="utf-8",
+    )
+
+    response = client.put(
+        "/settings/llm",
+        json={
+            "provider": "deepseek",
+            "model_name": "deepseek-v4-pro",
+            "force_streaming": False,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["force_streaming"] is False
+    env_text = (tmp_path / ".env").read_text(encoding="utf-8")
+    assert "VIBE_TRADING_LLM_FORCE_STREAMING=" in env_text
+    assert "VIBE_TRADING_LLM_FORCE_STREAMING=1" not in env_text
+
+
+def test_update_llm_settings_without_force_streaming_leaves_value_untouched(
+    client: TestClient, tmp_path: Path,
+) -> None:
+    (tmp_path / ".env").write_text(
+        "VIBE_TRADING_LLM_FORCE_STREAMING=1\n", encoding="utf-8",
+    )
+
+    response = client.put(
+        "/settings/llm",
+        json={
+            "provider": "deepseek",
+            "model_name": "deepseek-v4-pro",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["force_streaming"] is True
+    env_text = (tmp_path / ".env").read_text(encoding="utf-8")
+    assert "VIBE_TRADING_LLM_FORCE_STREAMING=1" in env_text
 
 
 def test_get_data_source_settings_treats_placeholder_as_unconfigured(

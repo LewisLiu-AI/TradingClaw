@@ -135,6 +135,15 @@ _PROVIDERS: dict[str, ProviderCapabilities] = {
     "openai_codex": _OPENAI_CODEX_CAPABILITIES,
     "opencode-zen": ProviderCapabilities("opencode-zen", "OPENAI_API_KEY", "OPENAI_BASE_URL"),
     "opencode-go": ProviderCapabilities("opencode-go", "OPENAI_API_KEY", "OPENAI_BASE_URL"),
+    # WorkBuddy gateway (copilot.tencent.com/v2) relays DeepSeek-style models
+    # and streams reasoning_content back the same way; it rejects non-stream
+    # chat requests, so pair it with VIBE_TRADING_LLM_FORCE_STREAMING=1.
+    "workbuddy": ProviderCapabilities(
+        "workbuddy",
+        "WORKBUDDY_API_KEY",
+        "WORKBUDDY_BASE_URL",
+        capture_reasoning=True,
+    ),
 }
 
 
