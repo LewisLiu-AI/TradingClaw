@@ -691,14 +691,23 @@ export function Settings() {
 // inline note instead of toasting on every page visit.
 // ---------------------------------------------------------------------------
 
-function formatTokens(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
+// 万/亿 for CJK locales (user expectation), K/M elsewhere.
+const CJK_TOKEN_LOCALES = new Set(["zh-CN", "zh", "ja", "ko"]);
+
+function formatTokens(value: number, locale: string): string {
+  if (CJK_TOKEN_LOCALES.has(locale)) {
+    if (value >= 1e8) return `${(value / 1e8).toFixed(2)}亿`;
+    if (value >= 1e4) return `${(value / 1e4).toFixed(1)}万`;
+    return String(value);
+  }
+  if (value >= 1e6) return `${(value / 1e6).toFixed(1)}M`;
+  if (value >= 1e3) return `${(value / 1e3).toFixed(1)}K`;
   return String(value);
 }
 
 function LLMUsageCard() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const fmt = (value: number) => formatTokens(value, i18n.language);
   const [stats, setStats] = useState<LLMUsageStats | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -744,7 +753,7 @@ function LLMUsageCard() {
             ] as const).map(([key, totals]) => (
               <div key={key} className="rounded-md border bg-muted/30 px-3 py-2">
                 <p className="text-xs text-muted-foreground">{t(`settings.${key}`)}</p>
-                <p className="mt-0.5 text-xl font-semibold tabular-nums">{formatTokens(totals.total_tokens)}</p>
+                <p className="mt-0.5 text-xl font-semibold tabular-nums">{fmt(totals.total_tokens)}</p>
                 <p className="text-xs text-muted-foreground">
                   {t("settings.usageCalls")}: {totals.calls}
                 </p>
@@ -767,9 +776,9 @@ function LLMUsageCard() {
                 {stats.daily.map((day) => (
                   <tr key={day.date} className="border-t border-border/60">
                     <td className="py-1 pr-3 font-mono">{day.date.slice(5)}</td>
-                    <td className="py-1 pr-3 text-end">{formatTokens(day.input_tokens)}</td>
-                    <td className="py-1 pr-3 text-end">{formatTokens(day.output_tokens)}</td>
-                    <td className="py-1 pr-3 text-end">{formatTokens(day.total_tokens)}</td>
+                    <td className="py-1 pr-3 text-end">{fmt(day.input_tokens)}</td>
+                    <td className="py-1 pr-3 text-end">{fmt(day.output_tokens)}</td>
+                    <td className="py-1 pr-3 text-end">{fmt(day.total_tokens)}</td>
                     <td className="py-1 text-end">{day.calls}</td>
                   </tr>
                 ))}
@@ -784,7 +793,7 @@ function LLMUsageCard() {
                   key={`${item.provider}:${item.model}`}
                   className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary"
                 >
-                  {item.provider}/{item.model} · {formatTokens(item.total_tokens)}
+                  {item.provider}/{item.model} · {fmt(item.total_tokens)}
                 </span>
               ))}
             </div>
