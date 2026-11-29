@@ -246,6 +246,8 @@
     "timeoutSeconds": "タイムアウト(秒)",
     "maxRetries": "最大リトライ回数",
     "reasoningEffort": "推論強度",
+    "forceStreaming": "ストリーミング専用ゲートウェイ",
+    "forceStreamingHint": "ゲートウェイがストリーミングのチャットリクエストのみを受け付ける場合（WorkBuddy など）に有効化。内部の非ストリーミング呼び出しは自動でストリーミング経由に切り替わります。",
     "useDefaultModel": "デフォルトモデルを使用",
     "useDefaultUrl": "デフォルト URL を使用",
     "dataSourcesDesc": "バックテストエンジン用の外部データソースを設定します。",

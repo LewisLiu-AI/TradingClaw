@@ -246,6 +246,8 @@
     "timeoutSeconds": "超时（秒）",
     "maxRetries": "最大重试次数",
     "reasoningEffort": "推理强度",
+    "forceStreaming": "仅流式网关",
+    "forceStreamingHint": "网关只接受流式聊天请求时开启（如 WorkBuddy）。开启后内部非流式调用会自动改走流式端点并聚合结果。",
     "useDefaultModel": "使用默认模型",
     "useDefaultUrl": "使用默认 URL",
     "dataSourcesDesc": "配置回测引擎的外部数据源。",

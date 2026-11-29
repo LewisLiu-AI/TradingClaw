@@ -311,6 +311,12 @@ export interface LLMProviderOption {
   login_command?: string | null;
 }
 
+// Providers that only accept streaming chat requests (they reject non-stream
+// POST /chat/completions with HTTP 400). Switching to one of them should turn
+// VIBE_TRADING_LLM_FORCE_STREAMING on so .invoke() routes through the stream
+// endpoint; switching away should turn it off again.
+export const STREAM_ONLY_LLM_PROVIDERS = new Set(["workbuddy"]);
+
 export interface LLMSettings {
   provider: string;
   model_name: string;

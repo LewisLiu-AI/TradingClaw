@@ -246,6 +246,8 @@
     "timeoutSeconds": "타임아웃(초)",
     "maxRetries": "최대 재시도 횟수",
     "reasoningEffort": "추론 강도",
+    "forceStreaming": "스트리밍 전용 게이트웨이",
+    "forceStreamingHint": "게이트웨이가 스트리밍 채팅 요청만 허용하는 경우(예: WorkBuddy) 활성화합니다. 활성화하면 내부 비스트리밍 호출이 자동으로 스트리밍 엔드포인트를 통해 처리됩니다.",
     "useDefaultModel": "기본 모델 사용",
     "useDefaultUrl": "기본 URL 사용",
     "dataSourcesDesc": "백테스트 엔진용 외부 데이터 소스를 구성하세요.",

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { QVerisSettings } from "@/components/settings/QVerisSettings"; // QVERIS-INTEGRATION
 import { JuLiangProxySettings } from "@/components/settings/JuLiangProxySettings";
-import { api, isAuthRequiredError, type ChannelRuntimeStatus, type DataSourceSettings, type LLMProviderOption, type LLMSettings } from "@/lib/api";
+import { api, isAuthRequiredError, STREAM_ONLY_LLM_PROVIDERS, type ChannelRuntimeStatus, type DataSourceSettings, type LLMProviderOption, type LLMSettings } from "@/lib/api";
 import { getApiAuthKey, setApiAuthKey } from "@/lib/apiAuth";
 
 interface LLMFormState {
@@ -16,6 +16,7 @@ interface LLMFormState {
   timeout_seconds: number;
   max_retries: number;
   reasoning_effort: string;
+  force_streaming: boolean;
 }
 
 const fieldClass =
@@ -32,6 +33,7 @@ function toForm(settings: LLMSettings): LLMFormState {
     timeout_seconds: settings.timeout_seconds,
     max_retries: settings.max_retries,
     reasoning_effort: settings.reasoning_effort || "",
+    force_streaming: settings.force_streaming,
   };
 }
 
@@ -153,6 +155,9 @@ export function Settings() {
       provider: provider.name,
       model_name: provider.default_model,
       base_url: provider.default_base_url,
+      // Same semantics as the sidebar switcher: stream-only gateways need
+      // VIBE_TRADING_LLM_FORCE_STREAMING on, standard providers off.
+      force_streaming: STREAM_ONLY_LLM_PROVIDERS.has(provider.name),
     });
     setApiKey("");
     setClearApiKey(false);
@@ -566,6 +571,19 @@ export function Settings() {
                 <option value="max">max</option>
               </select>
               <span className={hintClass}>{"How hard the model thinks before answering. Higher is more thorough but slower; leave Off for fastest replies."}</span>
+            </label>
+
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                checked={form.force_streaming}
+                onChange={(event) => setForm({ ...form, force_streaming: event.target.checked })}
+                className="mt-1 h-3.5 w-3.5 shrink-0 accent-primary"
+              />
+              <span className="grid gap-1">
+                <span className={labelClass}>{i18n.t("settings.forceStreaming")}</span>
+                <span className={hintClass}>{i18n.t("settings.forceStreamingHint")}</span>
+              </span>
             </label>
 
             <div className="rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">

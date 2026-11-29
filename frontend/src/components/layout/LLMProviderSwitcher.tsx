@@ -3,14 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bot, Check, ChevronUp, Loader2, Settings as SettingsIcon } from "lucide-react";
 import { toast } from "sonner";
-import { api, ApiError, type LLMProviderOption, type LLMSettings } from "@/lib/api";
+import { api, ApiError, STREAM_ONLY_LLM_PROVIDERS, type LLMProviderOption, type LLMSettings } from "@/lib/api";
 import { cn } from "@/lib/utils";
-
-// Providers that only accept streaming chat requests (they reject non-stream
-// POST /chat/completions with HTTP 400). Switching to one of them turns
-// VIBE_TRADING_LLM_FORCE_STREAMING on so .invoke() routes through the stream
-// endpoint; switching away turns it off again.
-const STREAM_ONLY_PROVIDERS = new Set(["workbuddy"]);
 
 // Approximate popover width in px — wide enough for provider labels plus the
 // inline model/key form without wrapping.
@@ -126,7 +120,7 @@ export function LLMProviderSwitcher({ collapsed = false }: { collapsed?: boolean
         timeout_seconds: settings.timeout_seconds,
         max_retries: settings.max_retries,
         reasoning_effort: settings.reasoning_effort || undefined,
-        force_streaming: STREAM_ONLY_PROVIDERS.has(selected.name),
+        force_streaming: STREAM_ONLY_LLM_PROVIDERS.has(selected.name),
       });
       setSettings(updated);
       toast.success(t("llmSwitcher.success", { provider: selected.label }));

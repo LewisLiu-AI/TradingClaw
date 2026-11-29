@@ -251,6 +251,8 @@
     "timeoutSeconds": "Timeout (seconds)",
     "maxRetries": "Max Retries",
     "reasoningEffort": "Reasoning Effort",
+    "forceStreaming": "Streaming-only gateway",
+    "forceStreamingHint": "Enable when the gateway only accepts streaming chat requests (e.g. WorkBuddy). Internal non-streaming calls are then routed through the streaming endpoint automatically.",
     "off": "Off",
     "reasoningEffortLow": "Low",
     "reasoningEffortMedium": "Medium",
