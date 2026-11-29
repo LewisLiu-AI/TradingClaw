@@ -265,6 +265,11 @@ class AgentTuningConfig(_EnvBase):
     """
 
     token_threshold: int = Field(alias="TOKEN_THRESHOLD", default=40000)
+    # Per-tool-result character budget in the agent loop. The old hard-coded
+    # 10k clipped real payloads mid-JSON (a market-wide 90-day lockup calendar
+    # is ~24k chars) and the model answered with visibly truncated data; 30k
+    # passes those whole while microcompact/compression guard total context.
+    tool_result_limit: int = Field(alias="TOOL_RESULT_LIMIT", default=30000)
     vt_heartbeat_interval_s: float = Field(alias="VT_HEARTBEAT_INTERVAL_S", default=3.0)
     vt_reasoning_delta_min_interval_s: float = Field(
         alias="VT_REASONING_DELTA_MIN_INTERVAL_S", default=1.0,

@@ -65,6 +65,15 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Tool results over 10,000 characters were clipped before reaching the
+  model**, so wide queries (e.g. a market-wide 12月解禁 calendar via 问财
+  iFinD, ~24k chars) came back with visibly truncated data
+  ("输出被截断（原始 23741 字符，只显示前 10000）"). The per-tool-result
+  budget is now the env-tunable `TOOL_RESULT_LIMIT` with a 30,000-char
+  default — real financial payloads pass whole, oversized ones still clip
+  with the explicit truncation marker, and microcompact/compression keep
+  total context in check.
+
 - **Scheduled-research results delivered to Feishu were truncated at 4,000
   characters** ("…(已截断)"). The delivery step no longer truncates; the
   Feishu channel instead splits oversized content into multiple interactive

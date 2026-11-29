@@ -126,6 +126,7 @@ class TestEnvConfigDefaults:
     def test_agent_tuning_defaults(self) -> None:
         c = EnvConfig()
         assert c.agent_tuning.token_threshold == 40000
+        assert c.agent_tuning.tool_result_limit == 30000
         assert c.agent_tuning.vt_heartbeat_interval_s == 3.0
         assert c.agent_tuning.vt_reasoning_delta_min_interval_s == 1.0
         assert c.agent_tuning.vt_stream_retry_delay_s == 1.0
@@ -178,6 +179,16 @@ class TestEnvConfigTypeCoercion:
         monkeypatch.setenv("TOKEN_THRESHOLD", "abc")
         c = EnvConfig()
         assert c.agent_tuning.token_threshold == 40000
+
+    def test_tool_result_limit_env_coercion(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("TOOL_RESULT_LIMIT", "50000")
+        c = EnvConfig()
+        assert c.agent_tuning.tool_result_limit == 50000
+
+    def test_invalid_tool_result_limit_falls_back_to_default(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("TOOL_RESULT_LIMIT", "abc")
+        c = EnvConfig()
+        assert c.agent_tuning.tool_result_limit == 30000
 
     def test_bool_coercion_from_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("VIBE_TRADING_DATA_CACHE", "true")

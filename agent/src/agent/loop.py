@@ -56,7 +56,6 @@ SESSIONS_DIR = Path(__file__).resolve().parents[2] / "sessions"
 # round-trip. 8 covers a typical multi-tool batch (one iteration often issues
 # 5-6 parallel calls) without unbounded growth.
 KEEP_RECENT = 8
-TOOL_RESULT_LIMIT = 10_000
 LLM_USAGE_ARTIFACT = "llm_usage.json"
 
 COLLAPSE_PRESERVE_RECENT = 6
@@ -81,6 +80,14 @@ def _token_threshold() -> int:
         return ov
     from src.config.accessor import get_env_config
     return get_env_config().agent_tuning.token_threshold
+
+
+def _tool_result_limit() -> int:
+    ov = _override("TOOL_RESULT_LIMIT")
+    if ov is not None:
+        return ov
+    from src.config.accessor import get_env_config
+    return get_env_config().agent_tuning.tool_result_limit
 
 
 def _heartbeat_interval_s() -> float:
@@ -503,10 +510,11 @@ def _clip_tool_result(result: str) -> str:
         ``result`` unchanged when it fits the budget, else its head followed by a
         marker naming the original size and how to obtain a smaller payload.
     """
-    if len(result) <= TOOL_RESULT_LIMIT:
+    limit = _tool_result_limit()
+    if len(result) <= limit:
         return result
-    marker = _TRUNCATION_NOTE.format(total=len(result), kept=TOOL_RESULT_LIMIT)
-    return result[:TOOL_RESULT_LIMIT] + marker
+    marker = _TRUNCATION_NOTE.format(total=len(result), kept=limit)
+    return result[:limit] + marker
 
 
 def _is_tool_success(result: str) -> bool:

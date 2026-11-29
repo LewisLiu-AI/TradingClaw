@@ -180,15 +180,16 @@ class TestLiveReadOnlyDataTools:
         assert periods[-1]["holder_count_change"] is None
 
     def test_financial_statements_payload_stays_within_budget(self) -> None:
-        from src.agent.loop import TOOL_RESULT_LIMIT
+        from src.agent.loop import _tool_result_limit
         from src.tools.financial_statements_tool import FinancialStatementsTool
 
+        budget = _tool_result_limit()
         for statement in ("income", "balance", "cashflow", "indicators"):
             text = FinancialStatementsTool().execute(
                 code="600519.SH", statement=statement, period="quarter"
             )
-            assert len(text) <= TOOL_RESULT_LIMIT, (
-                f"{statement} returned {len(text)} chars, over the {TOOL_RESULT_LIMIT} "
+            assert len(text) <= budget, (
+                f"{statement} returned {len(text)} chars, over the {budget} "
                 "tool-result budget — it would be truncated before reaching the model"
             )
             payload = json.loads(text)

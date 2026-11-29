@@ -10,8 +10,8 @@ import pytest
 
 from src.agent.loop import (
     KEEP_RECENT,
-    TOOL_RESULT_LIMIT,
     _clip_tool_result,
+    _tool_result_limit,
     COLLAPSE_PRESERVE_RECENT,
     COLLAPSE_TEXT_MIN,
     MICROCOMPACT_THRESHOLD,
@@ -354,14 +354,29 @@ def test_clip_leaves_small_result_untouched():
 
 
 def test_clip_marks_truncation_with_sizes():
-    payload = "x" * (TOOL_RESULT_LIMIT * 2)
+    limit = _tool_result_limit()
+    payload = "x" * (limit * 2)
     clipped = _clip_tool_result(payload)
     assert clipped.startswith("x" * 100)
     assert "RESULT TRUNCATED" in clipped
     assert str(len(payload)) in clipped
-    assert str(TOOL_RESULT_LIMIT) in clipped
+    assert str(limit) in clipped
 
 
 def test_clip_marker_warns_against_reading_absence_as_zero():
-    clipped = _clip_tool_result("y" * (TOOL_RESULT_LIMIT + 1))
+    limit = _tool_result_limit()
+    clipped = _clip_tool_result("y" * (limit + 1))
     assert "not evidence that the value is absent" in clipped
+
+
+def test_clip_respects_env_budget(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("TOOL_RESULT_LIMIT", "500")
+    from src.config.accessor import reset_env_config
+    reset_env_config()
+    try:
+        clipped = _clip_tool_result("y" * 1000)
+    finally:
+        reset_env_config()
+    assert len(clipped) < 1000
+    assert clipped.startswith("y" * 500)
+    assert "RESULT TRUNCATED" in clipped
