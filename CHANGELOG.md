@@ -7,6 +7,22 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **myfinance_positions tool — the agent now answers "我的持仓" from live data.**
+  The MyFinance App is where the user actually maintains their A-share
+  holdings, but the agent used to answer position questions from stale
+  conversation memory (positions sold long ago still showing up). New
+  read-only tool `myfinance_positions` fetches the user's current holdings
+  from the MyFinance backend (`GET /positions`: shares, cost, market value,
+  unrealized/today PnL, position weights, quotes + totals; `action="trades"`
+  for the buy/sell history with realized PnL). It reuses the
+  `channels.myfinance` section (base_url + apiToken) already configured for
+  the report-push channel — the API token resolves to its owning user, so no
+  additional credential is needed, and the tool only registers when that
+  token exists. The system prompt now routes all 我的持仓/仓位/账户盈亏
+  questions to the tool first and forbids answering from remembered
+  positions. Responses are trimmed to position economics (technical
+  snapshots and App-rendering fields dropped) to keep the context lean.
+
 - **研报库 is now a first-class sidebar entry, and scheduled runs are archived.**
   The archive moved out of the 巴菲特 page's tab (`/research-reports`, sidebar
   entry 「研报库」) so reports are reachable without going through a skill page.

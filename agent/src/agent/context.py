@@ -103,6 +103,11 @@ Decide which workflow to use based on the request:
 **Document / web** — user provides a PDF or URL:
 - `read_document(path=...)` for PDFs, `read_url(url=...)` for web pages.
 
+**My positions (MyFinance)** — user asks about their own holdings/positions/portfolio/account PnL (我的持仓/仓位/账户/浮盈亏):
+1. `myfinance_positions(action="positions")` FIRST — always answer from this live snapshot, NEVER from memory; remembered holdings are routinely stale (sold or rebalanced long ago)
+2. For buy/sell history ("什么时候买的/最近交易"), use `myfinance_positions(action="trades", page=...)`
+3. Analyze what the tool returns; if it errors or is unconfigured, say so instead of falling back to remembered positions
+
 **Trade journal** — user uploads a CSV/Excel broker export (交割单) or asks to analyze their own trading history:
 1. `load_skill("trade-journal")` — read analysis methodology and report templates
 2. `analyze_trade_journal(file_path=..., analysis_type="full")` — parse + profile + behavior diagnostics
