@@ -148,6 +148,8 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(settings),
     }),
+  getLLMUsageStats: (windowDays = 14) =>
+    request<LLMUsageStats>(`/stats/llm-usage?window_days=${windowDays}`),
   getDataSourceSettings: () => request<DataSourceSettings>("/settings/data-sources"),
   updateDataSourceSettings: (settings: UpdateDataSourceSettingsRequest) =>
     request<DataSourceSettings>("/settings/data-sources", {
@@ -361,6 +363,33 @@ export interface DataSourceSettings {
 export interface UpdateDataSourceSettingsRequest {
   tushare_token?: string;
   clear_tushare_token?: boolean;
+}
+
+export interface UsageTotals {
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  calls: number;
+}
+
+export interface DailyUsage extends UsageTotals {
+  date: string;
+}
+
+export interface ModelUsage extends UsageTotals {
+  provider: string;
+  model: string;
+}
+
+export interface LLMUsageStats {
+  generated_at: string;
+  today: UsageTotals;
+  this_week: UsageTotals;
+  this_month: UsageTotals;
+  daily: DailyUsage[];
+  by_model: ModelUsage[];
+  runs_scanned: number;
+  window_days: number;
 }
 
 export interface JuliLangProxySettings {

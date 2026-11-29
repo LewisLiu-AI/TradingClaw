@@ -1,11 +1,11 @@
 import i18n from "@/i18n";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Database, KeyRound, Loader2, MessageSquareMore, Play, RefreshCw, RotateCcw, Save, Server, SlidersHorizontal, Square } from "lucide-react";
+import { BarChart3, Database, KeyRound, Loader2, MessageSquareMore, Play, RefreshCw, RotateCcw, Save, Server, SlidersHorizontal, Square } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { QVerisSettings } from "@/components/settings/QVerisSettings"; // QVERIS-INTEGRATION
 import { JuLiangProxySettings } from "@/components/settings/JuLiangProxySettings";
-import { api, isAuthRequiredError, STREAM_ONLY_LLM_PROVIDERS, type ChannelRuntimeStatus, type DataSourceSettings, type LLMProviderOption, type LLMSettings } from "@/lib/api";
+import { api, isAuthRequiredError, STREAM_ONLY_LLM_PROVIDERS, type ChannelRuntimeStatus, type DataSourceSettings, type LLMProviderOption, type LLMSettings, type LLMUsageStats } from "@/lib/api";
 import { getApiAuthKey, setApiAuthKey } from "@/lib/apiAuth";
 
 interface LLMFormState {
@@ -603,6 +603,8 @@ export function Settings() {
         </section>
       </form>
 
+      <LLMUsageCard />
+
       <form onSubmit={submitDataSources} className="rounded-lg border bg-card p-5 shadow-sm">
         <div className="mb-5 space-y-1">
           <div className="flex items-center gap-2">
@@ -679,5 +681,116 @@ export function Settings() {
         </div>
       </form>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// LLM usage card — day/week/month token usage folded from run artifacts by
+// GET /stats/llm-usage. Loads independently from the main settings fetch so
+// a stats hiccup never blocks the settings form; failures render a quiet
+// inline note instead of toasting on every page visit.
+// ---------------------------------------------------------------------------
+
+function formatTokens(value: number): string {
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}K`;
+  return String(value);
+}
+
+function LLMUsageCard() {
+  const { t } = useTranslation();
+  const [stats, setStats] = useState<LLMUsageStats | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    api
+      .getLLMUsageStats(14)
+      .then((data) => {
+        if (alive) setStats(data);
+      })
+      .catch(() => {
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return (
+    <section className="rounded-lg border bg-card p-5 shadow-sm">
+      <div className="mb-5 space-y-1">
+        <div className="flex items-center gap-2">
+          <BarChart3 className="h-4 w-4 text-primary" />
+          <h2 className="text-base font-semibold">{t("settings.usageTitle")}</h2>
+        </div>
+        <p className="text-sm text-muted-foreground">{t("settings.usageDesc")}</p>
+      </div>
+
+      {failed ? (
+        <p className="text-sm text-muted-foreground">{t("settings.usageLoadFailed")}</p>
+      ) : !stats ? (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t("settings.loading")}
+        </div>
+      ) : (
+        <div className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {([
+              ["usageToday", stats.today],
+              ["usageWeek", stats.this_week],
+              ["usageMonth", stats.this_month],
+            ] as const).map(([key, totals]) => (
+              <div key={key} className="rounded-md border bg-muted/30 px-3 py-2">
+                <p className="text-xs text-muted-foreground">{t(`settings.${key}`)}</p>
+                <p className="mt-0.5 text-xl font-semibold tabular-nums">{formatTokens(totals.total_tokens)}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("settings.usageCalls")}: {totals.calls}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-muted-foreground">
+                  <th className="py-1 pr-3 text-start font-medium">{t("settings.usageDate")}</th>
+                  <th className="py-1 pr-3 text-end font-medium">{t("settings.usageInput")}</th>
+                  <th className="py-1 pr-3 text-end font-medium">{t("settings.usageOutput")}</th>
+                  <th className="py-1 pr-3 text-end font-medium">{t("settings.usageTotal")}</th>
+                  <th className="py-1 text-end font-medium">{t("settings.usageCalls")}</th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {stats.daily.map((day) => (
+                  <tr key={day.date} className="border-t border-border/60">
+                    <td className="py-1 pr-3 font-mono">{day.date.slice(5)}</td>
+                    <td className="py-1 pr-3 text-end">{formatTokens(day.input_tokens)}</td>
+                    <td className="py-1 pr-3 text-end">{formatTokens(day.output_tokens)}</td>
+                    <td className="py-1 pr-3 text-end">{formatTokens(day.total_tokens)}</td>
+                    <td className="py-1 text-end">{day.calls}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {stats.by_model.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {stats.by_model.map((item) => (
+                <span
+                  key={`${item.provider}:${item.model}`}
+                  className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary"
+                >
+                  {item.model} · {formatTokens(item.total_tokens)}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
