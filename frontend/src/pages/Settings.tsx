@@ -784,7 +784,7 @@ function LLMUsageCard() {
                   key={`${item.provider}:${item.model}`}
                   className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary"
                 >
-                  {item.model} · {formatTokens(item.total_tokens)}
+                  {item.provider}/{item.model} · {formatTokens(item.total_tokens)}
                 </span>
               ))}
             </div>
