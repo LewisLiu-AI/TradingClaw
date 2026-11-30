@@ -110,6 +110,21 @@ class TestConfigGating:
         assert config.base_url == "http://127.0.0.1:18889/api/v1"
 
 
+class TestRepeatable:
+    """持仓/成交是活数据：必须允许同一次运行里重复调用。
+
+    回归背景（2026-11-30）：工具默认 repeatable=False，长会话里 iter 1 的结果被
+    microcompact 清成 [cleared] 后，模型补取数据被重复调用拦截挡回，最终在复盘
+    里误报"三次调用全部返回空"。活数据工具必须标记 repeatable=True。
+    """
+
+    def test_tool_is_repeatable(self):
+        assert MyFinancePositionsTool.repeatable is True
+
+    def test_is_readonly(self):
+        assert MyFinancePositionsTool.is_readonly is True
+
+
 class TestValidation:
     """参数与配置校验失败时返回 ok=false 的 envelope。"""
 

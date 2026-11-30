@@ -139,6 +139,11 @@ class MyFinancePositionsTool(BaseTool):
         },
     }
     is_readonly = True
+    # 持仓/成交是活数据，且单次调用很轻：允许同一次运行里重复调用。没有这个标记，
+    # 迭代中后段的结果一旦被 microcompact 清成 [cleared]，模型想再取数会被
+    # 重复调用拦截挡回（"already succeeded"），只能对着空结果瞎推断
+    # ——2026-11-30 复盘会话里"三次调用全部返回空"就是这么来的。
+    repeatable = True
 
     @classmethod
     def check_available(cls) -> bool:
