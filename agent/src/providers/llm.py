@@ -584,6 +584,7 @@ def provider_diagnostics() -> dict[str, Any]:
             "send_reasoning_content": caps.send_reasoning_content,
             "gemini_thought_signatures": caps.gemini_thought_signatures,
             "openrouter_reasoning_body": caps.openrouter_reasoning_body,
+            "send_reasoning_effort": caps.send_reasoning_effort,
         },
     }
 
@@ -649,16 +650,25 @@ def build_llm(*, model_name: Optional[str] = None, callbacks: Any = None) -> Any
     ):
         logger.info("Forcing temperature=1.0 for %s (provider requirement)", name)
         temperature = 1.0
-    # Optional reasoning activation for relays requiring opt-in (e.g. OpenRouter).
-    # Moonshot/DeepSeek official APIs emit reasoning by default and ignore this field.
+    # Optional reasoning activation for relays requiring opt-in. Two wire
+    # shapes exist: OpenRouter nests the effort under extra_body.reasoning,
+    # while the WorkBuddy gateway only honours a top-level reasoning_effort
+    # parameter (extra_body keys are merged at the JSON top level). Official
+    # Moonshot/DeepSeek APIs emit reasoning by default and ignore both fields.
     effort = get_env_config().llm.langchain_reasoning_effort.strip().lower()
+    extra_body: Optional[dict[str, Any]] = None
+    if effort:
+        if caps.openrouter_reasoning_body:
+            extra_body = {"reasoning": {"effort": effort}}
+        elif caps.send_reasoning_effort:
+            extra_body = {"reasoning_effort": effort}
     kwargs: dict[str, Any] = {
         "model": name,
         "temperature": temperature,
         "timeout": get_env_config().llm.timeout_seconds,
         "max_retries": get_env_config().llm.max_retries,
         "callbacks": callbacks,
-        "extra_body": {"reasoning": {"effort": effort}} if effort and caps.openrouter_reasoning_body else None,
+        "extra_body": extra_body,
         "vibe_provider": provider,
         "streaming": _force_streaming_enabled(),
     }

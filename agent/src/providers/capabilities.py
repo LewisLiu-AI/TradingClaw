@@ -24,6 +24,12 @@ class ProviderCapabilities:
             be normalized to ``""`` for strict providers.
         openrouter_reasoning_body: Whether ``extra_body.reasoning`` is a valid
             OpenRouter request option.
+        send_reasoning_effort: Whether the top-level ``reasoning_effort``
+            request parameter should carry LANGCHAIN_REASONING_EFFORT.
+            Verified live against the WorkBuddy gateway (2026-12-02): without
+            it the gateway serves DeepSeek flash models with thinking disabled
+            (reasoning_tokens=0), making the agent markedly weaker; with
+            ``reasoning_effort=high`` reasoning_tokens become non-zero.
         default_headers: Provider-scoped headers passed to ChatOpenAI.
         native_adapter_package: Optional native adapter package to report.
     """
@@ -36,6 +42,7 @@ class ProviderCapabilities:
     gemini_thought_signatures: bool = False
     normalize_assistant_content: bool = False
     openrouter_reasoning_body: bool = False
+    send_reasoning_effort: bool = False
     default_headers: Mapping[str, str] = field(default_factory=dict)
     native_adapter_package: Optional[str] = None
 
@@ -138,11 +145,15 @@ _PROVIDERS: dict[str, ProviderCapabilities] = {
     # WorkBuddy gateway (copilot.tencent.com/v2) relays DeepSeek-style models
     # and streams reasoning_content back the same way; it rejects non-stream
     # chat requests, so pair it with VIBE_TRADING_LLM_FORCE_STREAMING=1.
+    # The gateway serves flash models with thinking disabled by default and
+    # only re-enables it on a top-level ``reasoning_effort`` parameter —
+    # hence send_reasoning_effort=True (see field docstring for the probe).
     "workbuddy": ProviderCapabilities(
         "workbuddy",
         "WORKBUDDY_API_KEY",
         "WORKBUDDY_BASE_URL",
         capture_reasoning=True,
+        send_reasoning_effort=True,
     ),
 }
 

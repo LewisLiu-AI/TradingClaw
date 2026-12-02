@@ -43,6 +43,9 @@ class TestProviderCapabilityAliases:
         assert provider_env_names("workbuddy") == ("WORKBUDDY_API_KEY", "WORKBUDDY_BASE_URL")
         # The gateway relays DeepSeek-style reasoning_content on stream chunks.
         assert caps.capture_reasoning is True
+        # The gateway serves flash models with thinking disabled unless the
+        # request carries a top-level reasoning_effort parameter.
+        assert caps.send_reasoning_effort is True
 
     def test_zhipu_captures_reasoning_without_replay(self) -> None:
         """GLM thinking models put chain-of-thought in ``reasoning_content`` (#458).
@@ -365,6 +368,27 @@ class TestReasoningEffortPassthrough:
             "LANGCHAIN_REASONING_EFFORT": "HIGH",
         })
         assert captured["extra_body"]["reasoning"]["effort"] == "high"
+
+    def test_workbuddy_effort_forwarded_top_level(self) -> None:
+        """WorkBuddy gateway expects a top-level reasoning_effort parameter —
+        the nested OpenRouter shape is silently dropped there."""
+        captured = self._capture({
+            "LANGCHAIN_PROVIDER": "workbuddy",
+            "WORKBUDDY_API_KEY": "ck-test",
+            "WORKBUDDY_BASE_URL": "https://copilot.tencent.com/v2",
+            "LANGCHAIN_MODEL_NAME": "deepseek-v4.1-flash",
+            "LANGCHAIN_REASONING_EFFORT": "high",
+        })
+        assert captured["extra_body"] == {"reasoning_effort": "high"}
+
+    def test_workbuddy_without_effort_sends_nothing(self) -> None:
+        captured = self._capture({
+            "LANGCHAIN_PROVIDER": "workbuddy",
+            "WORKBUDDY_API_KEY": "ck-test",
+            "WORKBUDDY_BASE_URL": "https://copilot.tencent.com/v2",
+            "LANGCHAIN_MODEL_NAME": "deepseek-v4.1-flash",
+        })
+        assert captured["extra_body"] is None
 
 
 class TestKimiCodingProvider:
